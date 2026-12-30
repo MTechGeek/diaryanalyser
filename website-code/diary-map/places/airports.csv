@@ -1,0 +1,25 @@
+name,type,region,lat,lon
+Christchurch Airport / Christchurch International Airport,Airport,Canterbury,-43.4894,172.5320
+Auckland Airport / Auckland International Airport,Airport,Auckland,-37.0081,174.7917
+Wellington Airport / Wellington International Airport,Airport,Wellington,-41.3272,174.8053
+Queenstown Airport,Airport,Otago,-45.0211,168.7392
+Dunedin Airport,Airport,Otago,-45.9281,170.1983
+Hamilton Airport,Airport,Waikato,-37.8667,175.3320
+New Plymouth Airport,Airport,Taranaki,-39.0086,174.1792
+Nelson Airport,Airport,Nelson,-41.2983,173.2211
+Tauranga Airport,Airport,Bay of Plenty,-37.6719,176.1961
+Rotorua Airport,Airport,Bay of Plenty,-38.1092,176.3172
+Hawke's Bay Airport / Napier Airport,Airport,Hawke's Bay,-39.4658,176.8700
+Palmerston North Airport,Airport,Manawatu,-40.3206,175.6170
+Invercargill Airport,Airport,Southland,-46.4124,168.3130
+Marlborough Airport / Blenheim Airport,Airport,Marlborough,-41.5183,173.8703
+Adelaide Airport,Airport,South Australia,-34.94500,138.53056
+Melbourne Airport,Airport,Victoria,-37.67333,144.84333
+Sydney Airport,Airport,New South Wales,-33.94610,151.17720
+Brisbane Airport,Airport,Queensland,-27.38417,153.11750
+Perth Airport,Airport,Western Australia,-31.94028,115.96694
+Canberra Airport,Airport,ACT,-35.30694,149.19500
+Gold Coast Airport,Airport,Queensland,-28.16440,153.50470
+Cairns Airport,Airport,Queensland,-16.88583,145.75528
+Hobart Airport,Airport,Tasmania,-42.83611,147.51028
+Darwin Airport,Airport,Northern Territory,-12.41472,130.87667

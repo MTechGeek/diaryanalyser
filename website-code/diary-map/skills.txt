@@ -1,0 +1,68 @@
+# Skills to look for in the writing. Edit freely: one per line, saved as plain text.
+# After the = put other ways of writing it, separated by commas.
+# Course codes (four capitals and three digits) and "learned to ..." are found without being listed.
+
+# Engineering and maths
+Optimisation = optimization, optimise, optimize
+Sequential quadratic programming = SQP, SLSQP
+Levenberg-Marquardt
+Nelder-Mead
+Gradient descent
+Differential evolution
+Genetic algorithm
+Particle swarm optimisation = particle swarm optimization
+Bayesian optimisation = bayesian optimization, Optuna
+Gaussian process = gaussian processing, gaussian processes
+Grid search
+Model predictive control = MPC
+Dynamic programming = Bellman
+Machine learning
+Neural network
+Control systems = control theory, PID
+Power systems = power system
+Renewable energy = solar power, wind power, geothermal, hydro power, hydroelectric
+Battery storage = battery bank, battery system
+Economic dispatch
+Signal processing
+Electronics = circuit design, soldering
+Embedded systems = microcontroller, Arduino, Raspberry Pi
+Statistics
+Calculus
+Linear algebra
+CAD = SolidWorks, AutoCAD
+Surveying
+GIS
+
+# Programming
+Python
+MATLAB
+Java
+JavaScript
+SQL
+Simulink
+LaTeX
+
+# Hands-on
+Welding
+Carpentry = woodworking
+First aid
+Mountain biking
+Rock climbing
+Navigation = map reading
+Kayaking
+Sailing
+Skiing
+Photography
+
+# Seen or tried
+Photonics
+Photonic integrated circuits = PICs
+LiDAR
+Optical tweezers
+Fibre optics = fiber optic, fibre optic, optical fibre, optical fiber
+3D printing = 3D printer, 3D printed
+Glassmaking = glassblowing
+Laser systems = combining lasers, laser cutting
+Hydraulic press
+Ultrasonic cleaning = ultrasonic bath
+Robotics = robot arm, robotic arm

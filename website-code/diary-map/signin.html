@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;background:#f3f5f3;color:#1d2925;margin:0;display:grid;min-height:100vh;place-items:center}
+form{background:#fff;border:1px solid #9aa5a0;border-radius:8px;padding:24px;width:min(320px,80vw)}
+label,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}
+input{margin:6px 0 14px;padding:9px;border:1px solid #6f7a75;border-radius:5px}
+button{padding:10px;border:0;border-radius:5px;background:#1d2925;color:#fff;cursor:pointer}
+#wrong{color:#a33a00;margin:12px 0 0}
+</style>
+</head>
+<body>
+<form id="f"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autofocus required><button>Sign in</button><p id="wrong" role="alert" hidden></p></form>
+<script>
+const f=document.getElementById('f'),p=document.getElementById('p'),w=document.getElementById('wrong');
+f.onsubmit=async e=>{e.preventDefault();w.hidden=true;
+  try{const r=await fetch('/api/signin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p.value})});
+    if(r.ok)return location.reload();w.textContent=(await r.json()).error}catch(x){w.textContent='Could not reach the diary map. Try again.'}
+  w.hidden=false;p.select()};
+</script>
+</body>
+</html>

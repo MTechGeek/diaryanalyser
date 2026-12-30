@@ -1,0 +1,14 @@
+# Culture to look for in the writing. Edit freely: name (what it is) = other ways of writing it.
+# Films, music, books and shows named beside a word such as "film", "album", "watched" or "listened to" are found without being listed. Food is in food.txt.
+Kapa haka (performance)
+Haka (performance)
+Powhiri (tradition) = pōwhiri
+Marae (place of culture)
+Matariki (festival)
+Diwali (festival)
+Lunar New Year (festival) = Chinese New Year
+Museum visit (place of culture) = museum
+Art gallery (place of culture)
+Orchestra (music)
+Opera (music)
+Ballet (dance)

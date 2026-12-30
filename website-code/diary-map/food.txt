@@ -1,0 +1,17 @@
+# Food and drink to look for in the writing. Edit freely, separated by commas or lines, then restart the map.
+# Words side by side are read as one dish, so "chicken curry rice" needs only chicken, curry and rice.
+# Dishes and drinks:
+hotpot, hot pot, sweet and sour pork, fish and chips, bacon and eggs, mac and cheese, butter chicken, fried rice, spring roll, ice cream, hot chocolate, flat white, long black,
+pasta, spaghetti, lasagne, lasagna, macaroni, noodle, ramen, udon, pho, laksa, pad thai, sushi, sashimi, dumpling, wonton, dim sum, yum cha, bao, bun, burger, hamburger, cheeseburger,
+pizza, kebab, souvlaki, burrito, taco, nachos, quesadilla, wrap?, sandwich, toastie, panini, bagel, toast?, bread, croissant, scone?, muffin, pancake, waffle, crepe, pie, pasty, quiche,
+sausage roll, sausage, bacon, ham, salami, steak, lamb, beef, pork, chicken, turkey?, venison, mince, meatball, schnitzel, stew, casserole, curry, korma, tikka masala, biryani, naan, roti, samosa,
+salad, soup, chowder, risotto, paella, rice, couscous, quinoa, porridge, oats, muesli, granola, cereal, omelette, egg, baked beans, beans, lentils, tofu, falafel, hummus, cheese, halloumi, yoghurt, yogurt,
+fish, salmon, tuna, prawn, mussel, oyster, crayfish, calamari, squid, paua, whitebait, hangi, hāngi, boil up, kumara, kūmara, potato, wedges?, fries, chips?, hash brown, corn, broccoli, carrot, avocado, mushroom, spinach,
+apple?, banana, orange?, mandarin, grape, strawberry, blueberry, raspberry?, mango, pineapple, watermelon, kiwifruit, feijoa, pear?, plum?, peach, cherry?,
+cake, cheesecake, brownie, biscuit, cookie?, slice?, doughnut, donut, pavlova, lamington, custard, pudding, crumble, chocolate, lollies, gelato, sorbet, popcorn, muesli bar, protein bar, nuts?,
+coffee, latte, cappuccino, espresso, mocha, tea?, chai, matcha, milkshake, smoothie, juice, lemonade, coke?, kombucha, beer, cider, wine, cocktail, milk?
+ribs, kebabs, pringles, smores, churros, hash browns, takeaways, chicken mcnuggets, bbq?, barbecue?,
+chinese?, indian?, thai?, japanese?, korean?, vietnamese?, italian?, mexican?, mcdonalds?, mcdonald's?, kfc?, subway?, pizza hut?, dominos?, domino's?, burger king?, burger fuel?, burgerfuel?, hells pizza?, lone star?, cobb and co?
+# A ? means the word has other meanings, so it only counts where you say you ate or drank it.
+# Words that describe a dish but are not food by themselves:
++ orange, apple, lemon, lime, raspberry, garlic, butter, tomato, cream, creamy, fried, grilled, roast, roasted, baked, stir fried, smoked, spicy, iced, hot, chilli, sesame, teriyaki, satay, vegetable, veggie, vegan, vege, fruit, thai, chinese, indian, korean, japanese, vietnamese, italian, mexican

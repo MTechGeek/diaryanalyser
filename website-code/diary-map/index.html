@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diary map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#1d2a26;background:#f4f6f3;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(320px,420px) 1fr}
+#side{min-height:0;overflow:auto;border-right:1px solid #c9d1cb}
+#top{padding:14px 16px;border-bottom:1px solid #c9d1cb}
+h1{font-size:19px;margin:0 0 8px}
+#mapside{display:flex;flex-direction:column;min-height:0;min-width:0}
+#map{flex:1;min-height:0}
+#time{border-top:1px solid #c9d1cb;padding:8px 14px 10px}
+#time .row{margin-top:0}
+#timebox{margin-top:8px}#time [hidden]{display:none}
+#now{font-weight:600;min-width:0}
+#bars{display:flex;align-items:flex-end;gap:2px;height:44px;margin:6px 0 2px;border-bottom:1px solid #c9d1cb}
+#bars button{flex:1;max-width:60px;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end}
+#bars i{display:block;width:100%;border-radius:3px 3px 0 0;background:#a58fd0}#bars button:hover i{background:#7c5fb8}#bars button.on i{background:#3b1f7a}#bars button.on{background:#e4def1}
+#slide{width:100%;margin:0;display:block}
+#scale{position:relative;height:36px;font-size:12px;line-height:14px;color:#3b4a44;overflow:hidden;cursor:pointer;user-select:none}
+#scale i{position:absolute;top:0;width:1px;height:5px;background:#8b9a92}#scale i.y{height:36px;background:#1d2a26}
+#scale span{position:absolute;white-space:nowrap}#scale .m{top:5px;transform:translateX(3px)}#scale .y{top:20px;font-weight:700;color:#1d2a26;transform:translateX(4px)}#scale .end{transform:translateX(-100%) translateX(-4px)}
+.ramp{display:inline-block;width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,#cfc1ea,#3b1f7a);vertical-align:middle;margin:0 5px}
+.leaflet-tooltip.num{background:none;border:0;box-shadow:none;padding:0;font:600 13px system-ui,sans-serif;color:#fff}.leaflet-tooltip.num.dark{color:#1d2a26}
+#mapwrap{position:relative;flex:1;min-height:0;display:flex}
+#big{position:absolute;z-index:900;left:0;right:0;top:12px;text-align:center;pointer-events:none;padding:0 56px}
+#big div{display:inline-block;background:#1d2a26e0;color:#fff;border-radius:8px;padding:8px 18px;max-width:100%}
+#bigdate{display:block;font-size:30px;font-weight:700;line-height:1.2}#bigplace{display:block;font-size:17px}#bigwhat{display:block;font-size:15px;color:#ffd9a8}#bigwhat:empty,#bigcut:empty{display:none}#bigcut{display:block;font-size:14px;color:#ffe48a}#big button{pointer-events:auto;font-size:13px;padding:2px 10px;margin-top:5px;color:#1d2a26}
+#source{padding:12px 16px;background:#eef3fb;border-bottom:2px solid #1f5fa8}#source h2{font-size:16px;margin:0}#source article>button,#source .fix>button{display:block;margin-top:6px;width:100%;text-align:left}#source p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#bigcount{display:block;font-size:13px;color:#d5dcd7}
+#mapside:fullscreen{background:#f4f6f3}@media(max-width:760px){#bigdate{font-size:21px}#bigplace{font-size:15px}}
+#folderbox{overflow-wrap:anywhere}#news,#gone,#folderbox{padding:8px 10px;border-radius:5px;margin-top:8px;background:#fff;border:1px solid #8b9a92}#news ul{margin:4px 0;padding-left:18px;max-height:190px;overflow:auto}
+#map.placing{cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+button,.file{font:inherit;padding:5px 10px;border:1px solid #8b9a92;border-radius:5px;background:#fff;color:inherit;cursor:pointer}
+button:hover,.file:hover{background:#e6ece8}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.file:focus-within{outline:2px solid #1f5fa8;outline-offset:1px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=date],input[type=text],input[type=number],textarea,select{font:inherit;padding:5px;border:1px solid #8b9a92;border-radius:5px;background:#fff;color:inherit;max-width:100%}
+textarea{width:100%;min-height:130px}
+summary{cursor:pointer;margin-top:8px;font-weight:600}
+#entries{padding:0 16px 24px}
+article{padding:14px 0;border-bottom:1px solid #d5dcd7}
+article h2{font-size:15px;margin:0}
+article p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.muted{color:#56655e;font-size:13px}
+.warn{color:#9a3d00;font-size:13px}
+.sample{background:#fff1c9;padding:8px 10px;border-radius:5px;margin-top:8px}
+.place{padding:0 3px;border:0;border-bottom:3px solid;border-radius:0;background:none;font:inherit}
+.place.likely{border-bottom-style:dashed}.place.check{border-bottom-style:double}
+#sendbar{width:100%;height:14px}
+.thumb{display:block;max-width:100%;max-height:170px;border-radius:4px;margin:6px 0;cursor:zoom-in;border:0;padding:0}
+#files{padding:10px;background:#e6ece8;border-radius:5px;margin-top:8px}
+#files code{overflow-wrap:anywhere;font-size:13px}
+#problems{margin:6px 0 0;padding-left:18px;max-height:110px;overflow:auto}
+dialog{width:min(1300px,96vw);height:94vh;padding:0;border:1px solid #8b9a92;border-radius:6px;color:inherit}
+dialog::backdrop{background:#0008}
+#mytraillist{max-height:220px;overflow:auto}#mytraillist button{display:block;border:0;background:none;padding:2px 0;text-align:left;color:#1f5fa8;text-decoration:underline}
+#traillist{max-height:180px;overflow:auto}
+#check{display:grid;grid-template-columns:3fr 2fr;height:100%}
+#scan{overflow:auto;background:#3b423f}#scan img{width:100%;display:block}#scan img.big{width:200%}
+#typing{display:flex;flex-direction:column;padding:16px;gap:8px;min-height:0}
+#typing h2{font-size:17px;margin:0;overflow-wrap:anywhere}#typing textarea{flex:1;font-size:16px;line-height:1.6}
+@media(max-width:760px){#check{grid-template-columns:1fr;grid-template-rows:50% 50%}}
+.skill{display:inline-block;margin:3px 4px 3px 0;padding:1px 9px;border:1px solid #1f5fa8;border-radius:12px;background:#fff}.skill.kept{background:#1c7a4a;border-color:#1c7a4a;color:#fff}
+#view{display:flex;flex-wrap:wrap;margin-top:8px}#view button{flex:1 1 30%;border-radius:0;padding:5px 4px}#view button[aria-pressed=true]{background:#1d2a26;color:#fff}
+.skill.food{border-color:#b35c00}.skill.culture{border-color:#a3307e}.skill.learned{border-color:#1c7a4a}.skill.gave{border-color:#6a6a00}.skill.said{border-style:dashed;color:#56655e}
+.item{padding:0 2px;border:0;border-radius:3px;font:inherit}.item.food{background:#ffe3c2}.item.culture{background:#f9d9ee}.item.learned{background:#d5efdf}.item.gave{background:#ecebb4}.item.said{background:#e6e9e7}
+.badge{border-radius:9px;color:#fff;font:600 11px/16px system-ui,sans-serif;text-align:center;border:1px solid #fff}.badge.food{background:#b35c00}.badge.culture{background:#a3307e}.badge.learned{background:#1c7a4a}.badge.gave{background:#6a6a00}
+.badge.said{background:#fff;border:1px dashed}.badge.food.said{color:#b35c00}.badge.culture.said{color:#a3307e}.badge.learned.said{color:#1c7a4a}.badge.gave.said{color:#6a6a00}
+.sign{display:grid;place-items:center;border-radius:50%;background:#fff;border:2px solid #1d2a26;color:#1d2a26}.sign svg,.me svg{width:70%;height:70%;fill:currentColor;display:block}
+.me{display:grid;place-items:center;border-radius:50%;background:#e0531f;border:3px solid #fff;color:#fff;box-shadow:0 1px 5px #0008}
+.card{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #d5dcd7;border-radius:0;background:none;padding:12px 0;align-items:flex-start}.card img{width:64px;height:64px;object-fit:cover;border-radius:4px;flex:none}.card strong{overflow-wrap:anywhere}.card span{display:block}
+article h3{font-size:14px;margin:10px 0 2px}.list button{display:block;border:0;background:none;padding:2px 0;text-align:left;color:#1f5fa8;text-decoration:underline}
+.key{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px}
+#msg{min-height:22px;margin-top:6px;font-size:14px}
+.leaflet-popup-content{font:14px/1.45 system-ui,sans-serif}
+.leaflet-popup-content button{display:block;margin-top:6px;width:100%;text-align:left}
+@media(max-width:760px){#time{max-height:190px;overflow:auto}#timebox .row{padding-bottom:6px}body{grid-template-columns:1fr;grid-template-rows:62dvh 38dvh}#mapside{order:-1}#side{border:0;overflow:auto;display:block}#entries{overflow:visible}}
+</style>
+</head>
+<body>
+<section id="side">
+  <div id="source" hidden></div>
+  <div id="top">
+    <h1>Diary map</h1>
+    <div id="sample" class="sample" hidden>This includes a made-up sample. <button id="dropsample">Remove sample</button></div>
+    <div id="view" role="group" aria-label="What the map shows"><button data-view="docs" aria-pressed="true">Documents</button><button data-view="places" aria-pressed="false">Places</button><button data-view="food" aria-pressed="false">Food</button><button data-view="culture" aria-pressed="false">Culture</button><button data-view="learned" aria-pressed="false">Learned</button><button data-view="gave" aria-pressed="false">Contributed</button></div>
+    <div id="files"><label class="file">Add files<input type="file" id="fany" multiple></label> <button id="addfolder">Add a folder</button><input type="file" id="ffolder" webkitdirectory hidden> <select id="fwhere" aria-label="What the files are"><option value="">Any kind of file</option><option>Diary pages</option><option>Photos</option></select> <button id="read">Read new files</button> <button id="erasefolders" class="warn">Erase folders</button> <button id="next" hidden></button> <button id="signout" hidden>Sign out</button><div id="sending" hidden><progress id="sendbar" max="1" value="0"></progress><div id="sendtext" role="status"></div><button id="sendstop">Stop sending</button></div> <button id="stopread" hidden>Stop reading</button>
+      <div id="folderbox" hidden></div><div id="folders"></div><div id="treebox" hidden><strong>Erase folders</strong><div class="muted" id="treeabout"></div><div id="tree"></div></div>
+      <div class="muted">New files are read by themselves. You can also put them in<br><code id="folder"></code></div>
+      <div id="noplaces" class="warn" hidden>No place-name list yet, so places in the writing cannot be found. Put one (CSV or GeoJSON) in the folder above.</div>
+      <ul id="problems" class="warn" hidden></ul></div>
+    <div id="gone" role="status" hidden></div>
+    <div id="news" role="status" hidden></div>
+    <details id="trails" hidden><summary></summary><div class="muted">These check-ins have no position. Place a trail once and every check-in on it moves there.</div><button id="area">These were all around one place</button><div id="traillist"></div></details>
+    <details id="mytrails" hidden><summary></summary><div class="muted">Click a name to go to it on the map.</div><div id="mytraillist"></div></details>
+    <details id="together" hidden><summary></summary><div class="muted">Diary pages photographed within a minute of each other. If nothing written on them says otherwise, they are taken as one week of writing.</div><div id="togetherlist"></div></details>
+    <details id="homes"><summary>Homes</summary><div class="muted">The map takes you back to your home each night, unless you wrote that you stayed somewhere else, or you were more than 100 km away. If you move, the newer home is used.</div><div id="homelist"></div><button id="addhome">Add a home</button></details>
+    <details id="jobs"><summary>Workplaces and roles</summary><div class="muted" id="jobsabout"></div><div class="row"><button id="addjob">Add one</button></div><label class="muted"><input type="checkbox" id="showwork"> Show work from other files I add, not only diary pages</label><div id="joblist"></div></details>
+    <details id="linkedin"><summary>Bring in LinkedIn, a CV or a web page</summary><div class="muted">LinkedIn does not let programs read a profile from its link, so save it yourself, then use Add files. Any of these works:
+      <ul><li><b>PDF, the most complete.</b> On a computer, open your profile, press Resources (or More), then Save to PDF.</li><li><b>Screenshots.</b> Show your Experience section and take as many as you need. Overlapping is fine.</li><li><b>Copy and paste.</b> Copy the text of your profile and paste it under Add by hand, as a diary page.</li><li><b>LinkedIn's own download of your data.</b> Unzip it and add Positions.csv, Education.csv, Volunteering.csv and Skills.csv. Leave out Connections and messages, which are about other people.</li></ul>
+      For any other web page, press Ctrl+S in the browser to save it, or print it to PDF, or take a screenshot. Places on a web page are only mentioned until you say you went. The printed words in screenshots are read here, by the same text reader as your photos, and are not sent anywhere.</div></details>
+    <details id="add"><summary>Add by hand</summary>
+      <div class="row"><input type="text" id="title" placeholder="Page name" aria-label="Page name"><input type="number" id="year" placeholder="Year" aria-label="Year if the page does not say" style="width:90px"></div>
+      <div class="row"><textarea id="text" placeholder="Paste diary text, starting each entry with its date. Or copy the Check-in History table from Trailforks and paste it here." aria-label="Diary text"></textarea></div>
+      <div class="row"><button id="save">Add as diary page</button><button id="savecheckins">Add as Trailforks check-ins</button>
+        <label class="file">Text files<input type="file" id="fpages" accept=".txt" multiple></label></div>
+      <div class="row"><label class="file">Check-ins or rides (CSV, GPX)<input type="file" id="fcheckins" accept=".csv,.gpx" multiple></label>
+        <label class="file">Place names (CSV, GeoJSON)<input type="file" id="fplaces" accept=".csv,.json,.geojson" multiple></label></div>
+      <div id="pages"></div>
+    </details>
+    <details id="filters"><summary>Filters and map key</summary>
+    <div class="row"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label></div>
+    <div id="diaryfilters"><div class="row"><label><input type="checkbox" id="only"> Needs checking (<span id="count">0</span>)</label>
+      <label><input type="checkbox" id="rides" checked> Check-ins</label></div>
+    <div class="row"><label id="knownrow"><input type="checkbox" id="knowns" checked> Trails I know but haven't done (<span id="knowncount">0</span>)</label></div>
+    <div class="row muted"><span><i class="key" style="background:#1f5fa8"></i>place you went on your own</span><span><i class="key" style="background:#c62828"></i>event with other people</span><span><i class="key" style="background:#6f7a75"></i>only mentioned</span><span><i class="key" style="background:#1f5fa833;border:2px solid #1f5fa8"></i>pale with a ring: needs checking</span><span><i class="key" style="background:#6b4fa0"></i>check-in</span><span><i class="key" style="background:#00756f"></i>photo</span><span><i class="key" style="background:#fff;border:2px dashed #7a5a00"></i>know it, haven't done it</span></div>
+    <div class="row" id="itemkeys">Also show <label><input type="checkbox" id="kfood" checked> <i class="key" style="background:#b35c00"></i>Food</label><label><input type="checkbox" id="kculture" checked> <i class="key" style="background:#a3307e"></i>Culture</label><label><input type="checkbox" id="klearned" checked> <i class="key" style="background:#1c7a4a"></i>Learned</label><label><input type="checkbox" id="kgave" checked> <i class="key" style="background:#6a6a00"></i>Contributed</label><span class="muted">Number: how many. Dashed: only mentioned.</span></div></div></details>
+    <div id="skillhelp" hidden><div class="muted" id="skilltext"></div><div class="row"><button id="addskill">Add one</button></div></div>
+    <div id="msg" role="status"></div>
+  </div>
+  <div id="entries"></div>
+</section>
+<div id="mapside"><div id="mapwrap"><div id="map"></div><div id="big" hidden><div><span id="bigdate"></span><span id="bigplace"></span><span id="bigwhat"></span><span id="bigcut"></span><span id="bigcount"></span><button id="bigpage">See and correct the page</button></div></div></div>
+<section id="time" aria-label="Your visits over time"><div class="row"><button id="play">&#9654; Play my visits over time</button><span id="now"></span></div>
+<div id="timebox" hidden><div id="bars"></div><input type="range" id="slide" min="0" value="0" aria-label="Point in time"><div id="scale" aria-hidden="true"></div>
+<div class="row muted"><label>Play <select id="what"><option value="places">Places</option><option value="food">Food</option><option value="culture">Culture</option><option value="learned">Things learned</option><option value="gave">Contributed</option></select></label>
+<label>as <select id="mode"><option value="journey">Point to point</option><option value="busy">Busy and quiet places</option></select></label>
+<label class="busy">Step <select id="step"><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select></label>
+<label>Speed <select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2.5">Fast</option><option value="8">Very fast</option></select></label>
+<label class="busy"><input type="checkbox" id="follow" checked> Move the map to each place</label><label class="trip"><input type="checkbox" id="line" checked> Show my travel line</label><label class="trip"><input type="checkbox" id="monthly"> New line each month</label><label class="trip"><input type="checkbox" id="hidehome" checked> Hide my home address</label><label class="trip"><input type="checkbox" id="light"> Lighter, for a slow computer</label><span class="busy">Quiet<i class="ramp"></i>Busy</span><button id="full">Full screen</button><button id="timeclose">Back to the full map</button></div>
+<div id="timenote" class="muted"></div></div></section></div>
+<dialog id="dialog" aria-labelledby="checktitle"><div id="check"><div id="scan"><img id="scanimg" alt="Picture of the page"></div>
+<div id="typing"><h2 id="checktitle"></h2><div class="muted">Correct the text to match the picture. Start each entry with its date on its own line. Click the picture to enlarge it.</div>
+<textarea id="checktext" aria-label="Text of the page" spellcheck="true"></textarea>
+<div class="row"><button id="checksave">Save and go to next</button><button id="checkphoto">This is a photo, not a page</button><button id="checkclose">Close</button></div></div></div></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id);
+const TIME={planned:'Planned or talked about. Nothing here says you were there yet',earlier:'Remembered from an earlier time, not a visit on this day'};
+const HOW={alone:'#1f5fa8',event:'#c62828',mention:'#6f7a75'};
+const colour=m=>m.how!='alone'?HOW[m.how]:m.status=='checkin'?'#6b4fa0':m.status=='photo'?'#00756f':HOW.alone;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const button=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'warn':''};
+let data={entries:[],checkins:[],pages:[]},markers={},placing=null,first=true;
+
+const map=L.map('map',{preferCanvas:true}).setView([-41,173],5);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> | Place names: <a href="https://www.linz.govt.nz">LINZ</a>, <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0'}).addTo(map);
+// A box is never taller than the map, and it is moved into view again once its picture has loaded.
+map.on('popupopen',({popup:p})=>{
+  const top=$('big').hidden?12:$('big').offsetHeight+24,high=Math.max(120,map.getSize().y-top-60);
+  p.options.maxHeight=high;p.options.autoPanPaddingTopLeft=L.point(54,top+20);p.options.autoPanPaddingBottomRight=L.point(12,12);
+  const fit=()=>{if(!p.isOpen())return;p.update();for(const t of fit.later||[])clearTimeout(t);fit.later=[320,650].map(ms=>setTimeout(()=>{ // Leaflet's own move can stop short, so the last bit is done here
+    if(!p.isOpen())return;map.stop();const b=p.getElement().getBoundingClientRect(),m=$('map').getBoundingClientRect(),up=m.top+top-b.top;if(up>1)map.panBy([0,-up],{animate:false})},ms))};fit();
+  for(const i of p.getElement().querySelectorAll('img'))if(!i.complete||!i.src)i.addEventListener('load',fit,{once:true});
+});
+const layer=L.layerGroup().addTo(map),rideLayer=L.layerGroup().addTo(map),skillLayer=L.layerGroup().addTo(map);
+let view='docs',opened=null;
+const KIND=s=>s.kind=='food'||s.kind=='culture'||s.kind=='gave'?s.kind:'learned';
+const KINDS=[['food','Food'],['culture','Culture'],['learned','Learned'],['gave','Contributed']];
+const SVG={me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="4.5"/><path d="M3 23c0-6 4-10 9-10s9 4 9 10z"/></svg>',plane:'<svg viewBox="0 0 24 24"><path d="M10 9V3.5a2 2 0 0 1 4 0V9l8 5v2.500l-8-2.500v5l2.500 2v1.500L12 21.500 7.500 22.500V21l2.500-2v-5l-8 2.500V14z"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M12 2 1 12h3v10h6v-6h4v6h6V12h3z"/></svg>',job:'<svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2v2h4a1 1 0 0 1 1 1v5H2V8a1 1 0 0 1 1-1h4V5a2 2 0 0 1 2-2zm0 4h6V5H9zM2 15h8v2h4v-2h8v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg>'};
+const sign=(what,size,cls='sign')=>L.divIcon({className:cls,html:SVG[what],iconSize:[size,size]});
+
+async function post(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  if(r.status==401)location.reload();
+  const j=await r.json();if(!r.ok)throw Error(j.error);return j;
+}
+async function change(path,body){
+  try{const j=await post(path,body);await load();say(j.message||'Saved')}catch(e){say(e.message,true)}
+}
+async function load(){const r=await fetch('/api/all');if(r.status==401)return location.reload();data=await r.json();$('signout').hidden=!data.locked;data.byId=new Map(data.entries.map(e=>[e.id,e]));draw();if(timing)setMode()}
+const nice=d=>d?new Date(d+'T12:00').toLocaleDateString('en-NZ',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'No date';
+const when=e=>e.week?'Week of '+nice(e.date):nice(e.date);
+const dayOf=m=>(m.about?'About ':'')+nice(m.day);
+const inRange=d=>{const a=$('from').value,b=$('to').value;return(!a&&!b)||(d&&(!a||d>=a)&&(!b||d<=b))};
+function startPlacing(text,fn){placing=fn;map.closePopup();$('map').classList.add('placing');say(text+' Press Escape to cancel.')}
+function stopPlacing(){placing=null;$('map').classList.remove('placing')}
+map.on('click',e=>{if(!placing)return;const fn=placing;stopPlacing();const p=e.latlng.wrap();fn({lat:p.lat,lon:p.lng})});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&placing){stopPlacing();say('Cancelled')}});
+
+function picture(e){const i=el('img',null,'thumb');i.loading='lazy';shot(i,e.page_id);i.alt=e.page;i.onclick=()=>e.kind=='photo'?open(i.src):openCheck(e.page_id);return i}
+function shot(i,id){if(window.SITE)SITE.shot(i,id);else i.src='/image/'+id} // the website version unlocks each picture first
+let checking=null;
+const unchecked=()=>data.pages.filter(p=>!p.checked);
+async function openCheck(id){
+  const p=data.pages.find(p=>p.id==id);checking=id;$('checktitle').textContent=p.title;$('checktext').value='';
+  $('scanimg').className='';shot($('scanimg'),id);$('scan').scrollTop=0;
+  $('checksave').textContent=unchecked().some(p=>p.id!=id)?'Save and go to next':'Save';
+  if(!$('dialog').open)$('dialog').showModal();
+  const text=(await(await fetch('/api/text/'+id)).json()).text;if(checking==id)$('checktext').value=text;
+}
+async function finishCheck(path,body){
+  const id=checking;
+  try{await post(path,{id,...body});await load();const n=unchecked().find(p=>p.id>id)||unchecked()[0];if(n)openCheck(n.id);else{$('dialog').close();say('Every page has been checked')}}
+  catch(e){alert(e.message)}
+}
+$('scanimg').onclick=()=>$('scanimg').classList.toggle('big');
+$('checksave').onclick=()=>finishCheck('/api/page/text',{text:$('checktext').value});
+$('checkphoto').onclick=()=>finishCheck('/api/page/kind',{kind:'photo'});
+$('checkclose').onclick=()=>$('dialog').close();
+$('next').onclick=()=>openCheck(unchecked()[0].id);
+let lastRun=null,wasRunning=false;
+async function follow(){
+  let j;try{const r=await fetch('/api/job');if(r.status==401)return sending||location.reload();j=await r.json()}catch(e){say(data.locked?'Cannot reach the diary map. Check that you are online and the Pi is on.':'The diary map program has stopped. Open "Start diary map" again.',true);wasRunning=true;return}
+  $('read').disabled=j.running;
+  $('problems').hidden=!j.problems.length;$('problems').replaceChildren(...j.problems.map(t=>el('li',t)));
+  showGone(j.gone);
+  $('stopread').hidden=!j.running||!j.total||!('stop' in j);
+  if(j.running){if(j.stop)say('Stopping after the files being read now');else if(j.looking)say('Looking through the folders for new files');else if(j.total)say(`Reading file ${Math.min(j.done+1,j.total)} of ${j.total}. The map updates when they are all read, so keep the diary map running`);wasRunning=true;return}
+  if(j.run==lastRun){if(wasRunning){wasRunning=false;say('')}return}
+  const fresh=lastRun===null;lastRun=j.run;wasRunning=false;
+  if(fresh&&!j.pages.length)return;
+  if(j.added)first=true;
+  await load();say(j.added?`Read ${j.added} new file${j.added==1?'':'s'}`:j.problems.length?'Some files could not be read. See above.':'No new files. Everything in the folder has been read.');
+  news(j);
+}
+async function eraseDocs(docs,question){
+  if(!confirm(question+'\n\nThis cannot be undone.'))return;
+  say('Erasing');try{const j=await post('/api/erase',{docs});opened=null;first=true;newPages.clear();$('news').hidden=true;goneShown='';await load();await follow();say(j.message)}catch(e){say(e.message,true)}
+}
+let goneShown='';
+function showGone(list){ // files that have been taken out of the folder
+  const now=JSON.stringify(list||[]);if(now==goneShown)return;goneShown=now;const box=$('gone');box.hidden=!list.length;if(!list.length)return;
+  const one=list.length==1,docs=list.map(g=>g.doc),typed=list.filter(g=>g.typed).length,names=el('ul');for(const g of list)names.append(el('li',g.name));
+  box.replaceChildren(el('strong',one?'1 file is no longer in the folder':`${list.length} files are no longer in the folder`),names,el('div',`Everything that came from ${one?'it':'them'} is still on the map.`),
+    button('Erase it all',()=>eraseDocs(docs,`Erase everything that came only from ${one?'this file':`these ${list.length} files`}: writing, places, food, culture, things learned, contributions, workplaces and page pictures?`+(typed?`\n\n${one?'It has':typed+' of them have'} writing that was typed in, which will be erased too.`:''))),
+    button('Keep it on the map',()=>change('/api/keep',{docs}).then(follow)));
+}
+const eraseButton=(doc,title)=>button('Erase',()=>eraseDocs([doc],`Erase "${title}" and everything that came only from it? If it is in the Diary files folder, the file there is deleted too. A file in a folder you added stays where it is.`));
+const newPages=new Set(); // a big batch can be read in more than one go, so this is kept until you press OK
+function news(j){
+  for(const id of j.pages)newPages.add(id);
+  const box=$('news'),list=el('ul'),names=new Map();
+  for(const id of newPages){const p=data.pages.find(p=>p.id==id);if(!p)continue;const n=p.title.replace(/, (page|picture) \d+$/,'');if(!names.has(n))names.set(n,[]);names.get(n).push(p)}
+  const count={read:0,blank:0,none:0},blanks=[];
+  for(const [n,pages] of names){
+    const mine=data.entries.filter(e=>pages.some(p=>p.id==e.page_id)),spots=mine.flatMap(e=>e.mentions).filter(m=>m.status!='ignored'),blank=pages.find(p=>!p.checked&&!data.entries.some(e=>e.page_id==p.id));
+    const li=el('li',n+': ');
+    if(blank&&!spots.length){count.blank++;blanks.push(blank.id)}else if(spots.length)count.read++;else count.none++;
+    const docs=new Set(data.jobs.concat(data.skills.filter(s=>s.job)).map(x=>x.doc)),from=pages.some(p=>p.kind!='photo'&&docs.has(p.source||'page '+p.id))&&mine.every(e=>!e.date),jobs=data.jobs.filter(x=>pages.some(p=>x.doc==(p.source||'page '+p.id))).length,did=data.skills.filter(s=>s.kind=='gave'&&pages.some(p=>s.doc==(p.source||'page '+p.id))).length;
+    if(from)li.append(`read as a profile: ${jobs} workplace${jobs==1?'':'s'} or role${jobs==1?'':'s'} and ${did} thing${did==1?'':'s'} you did. Anything another file already said is not repeated. See Contributed, and Workplaces and roles`);
+    else if(spots.length){li.append(`${spots.length} place${spots.length==1?'':'s'} on the map`);if(mine.every(e=>!e.date))li.append(', but no date')}
+    else if(blank){li.append("added, but the computer can't read this handwriting, so nothing is on the map yet. ",button('Type it in',()=>openCheck(blank.id)))}
+    else li.append(pages[0].kind=='photo'?'added, but the photo has no position stored in it':'added, but no place names were found in it');
+    const diary=pages.filter(p=>p.kind=='page'),loose=new Map(data.entries.filter(e=>e.week&&!pages.some(p=>p.id==e.page_id)&&!data.follows[e.page_id]).map(e=>[e.page_id,e.page]));
+    if(diary.length&&names.size<6&&!from)for(const [id,title] of [...loose].slice(0,3))li.append(el('div',`The date of ${title} is approximate.`,'muted'),button(`${n} comes just before it`,()=>{box.hidden=true;change('/api/follows',{page:id,after:diary[diary.length-1].id})}));
+    list.append(li);
+  }
+  box.hidden=!names.size;box.replaceChildren(el('strong','What happened to your new files'));
+  if(names.size>5){box.append(el('div',`${names.size} files: ${count.read} on the map, ${count.none} read but with no place found, ${count.blank} the computer couldn't read.`+(j.problems.length?' Anything passed over or not readable is listed above.':'')));if(blanks.length)box.append(button('Type in the unread ones, one after another',()=>openCheck(Math.min(...blanks))))}
+  box.append(list,button('OK',()=>{newPages.clear();box.hidden=true}));
+}
+$('read').onclick=async()=>{say('Looking for new files');try{await post('/api/read');setTimeout(follow,400)}catch(e){say(e.message,true)}};
+
+function popup(entry,m){
+  const box=el('div');box.append(el('strong',m.name),el('div',m.day&&(entry.week||m.about)?dayOf(m):when(entry)),el('div',{alone:'Went on your own',event:'Event with other people',mention:TIME[m.time]||'Only mentioned'}[m.how],'muted'));
+  if(entry.picture)box.append(picture(entry));
+  const from=Math.max(0,m.start-90),cut=entry.text.slice(from,from+220);
+  box.append(el('p',(from?'…':'')+cut+(from+220<entry.text.length?'…':'')),el('div',m.why,'muted'));
+  if(m.status!='confirmed')box.append(button('This is right',()=>change('/api/mention',{id:m.id,lat:m.lat,lon:m.lon})));
+  if(m.candidates.length>1)for(const c of m.candidates)
+    if(c.lat!=m.lat||c.lon!=m.lon)box.append(button('Use '+[c.name,c.kind,c.region].filter(Boolean).join(', '),()=>change('/api/mention',{id:m.id,lat:c.lat,lon:c.lon})));
+  box.append(button('Move it on the map',()=>startPlacing('Click where '+m.name+' is.',p=>change('/api/mention',{id:m.id,...p}))));
+  const how=(h,t)=>{if(m.how!=h)box.append(button(t,()=>change('/api/visit',{id:m.id,how:h})))};
+  how('event','This was an event with other people');how('alone','I went there on my own');how('mention',"Only mentioned, I wasn't there");
+  box.append(button('Not a place',()=>change('/api/mention',{id:m.id,ignore:true})));
+  return box;
+}
+const itemsOf=e=>data.skills.filter(s=>s.entry_id==e.id);
+function itemPopup(s,at){const box=el('div');skillBox(s,box);L.popup({maxWidth:300}).setLatLng(at).setContent(box).openOn(map)}
+function openItem(s,detail){skillBox(s,detail);detail.className='sample';const at=spotOf(s);if(at)map.setView(at,Math.max(map.getZoom(),s.flight?4:12),{animate:false})}
+function story(entry,detail){
+  const p=el('p'),chars=entry.chars||(entry.chars=Array.from(entry.text));let at=0; // Python counts whole characters; so does Array.from
+  const marks=[...entry.mentions.filter(m=>m.start>=0&&m.status!='ignored').map(m=>({start:m.start,end:m.start+m.len,m})),...itemsOf(entry).filter(s=>s.start>=0&&s.len).map(s=>({start:s.start,end:s.start+s.len,s}))].sort((a,b)=>a.start-b.start||!!a.s-!!b.s);
+  for(const k of marks){
+    if(k.start<at)continue;
+    p.append(chars.slice(at,k.start).join(''));const text=chars.slice(k.start,k.end).join('');at=k.end;let b;
+    if(k.m){b=button(text,()=>show(k.m));b.className='place '+k.m.status;b.style.borderBottomColor=colour(k.m);b.title=k.m.why}
+    else{b=button(text,()=>openItem(k.s,detail));b.className='item '+KIND(k.s)+(k.s.how=='mention'?' said':'');b.title=k.s.name+', '+HOWTO(k.s)}
+    b.style.whiteSpace='normal';b.style.textAlign='left';p.append(b);
+  }
+  p.append(chars.slice(at).join(''));return p;
+}
+function show(m){const k=markers[m.id];if(!k)return;map.setView(k.getLatLng(),Math.max(map.getZoom(),11),{animate:false});k.openPopup()}
+const placeTrail=name=>button('Place this trail on the map',()=>startPlacing('Click where '+name+' is.',p=>change('/api/trail',{name,...p})));
+const HOWTO=s=>s.how=='mention'?'only mentioned':s.kind=='food'?'you had this':s.kind=='culture'?'you watched, heard, read or went to this':s.kind=='gave'?'you did this':'learned, seen or done';
+const flightOf=s=>s.flight?(s.path||(s.path=JSON.parse(s.flight))):null;
+const arc=f=>curve({lat:f.from[0]??f.from.lat,lon:f.from[1]??f.from.lon},{lat:f.to[0]??f.to.lat,lon:f.to[1]??f.to.lon});
+const spotOf=s=>s.flight?arc(flightOf(s))[16]:s.lat==null?null:[s.lat,s.lon];
+function skillBox(s,box){
+  box.replaceChildren(el('strong',s.name),el('div',s.place||'No place yet'),el('div',HOWTO(s)[0].toUpperCase()+HOWTO(s).slice(1),'muted'),el('div',s.title+(s.date?', '+when(s):s.since?', '+period(s):'')+(s.count>1?`, ${s.count} times`:''),'muted'));
+  if(s.cut)box.append(el('p','…'+s.cut+'…'));
+  box.append(el('div',s.why,'muted'));
+  if(KIND(s)!='learned'&&s.doc!='by hand')box.append(s.how=='mention'?button(s.kind=='food'?'I had this':s.kind=='gave'?'I did this':'I watched, heard, read or went to this',()=>change('/api/how',{id:s.id,how:'did'})):button('Only mentioned',()=>change('/api/how',{id:s.id,how:'mention'})));
+  if(s.status!='kept')box.append(button('Keep it',()=>change('/api/skill',{id:s.id})));
+  const j=s.job&&data.jobs.find(j=>j.id==s.job);if(j)box.append(button('Correct '+j.name,()=>openJob(j)));
+  if(!online(s)&&!j)box.append(button(s.prefix?`Move all ${s.prefix} courses`:s.lat==null&&s.status!='kept'&&s.kind!='gave'?'Place everything from this document':'Move it on the map',()=>{const name=prompt('Name of the place',s.place||'');if(name)startPlacing('Click where '+name+' is.',p=>change('/api/skill/place',{id:s.id,name,...p}))}));
+  box.append(button('Remove it',()=>change('/api/skill',{id:s.id,remove:true})));return box;
+}
+function chips(list,box,open){ // one chip for each name; the time you did it is shown before a mention
+  const seen=new Map();for(const s of list){const o=seen.get(s.name);if(!o||s.status=='kept'&&o.status!='kept'||s.how=='did'&&o.how!='did')seen.set(s.name,s)}
+  for(const s of [...seen.values()].sort((a,b)=>(a.how=='mention')-(b.how=='mention'))){const b=button(s.name,()=>open(s));b.className=`skill ${KIND(s)} ${s.status}${s.how=='mention'?' said':''}`;b.title=HOWTO(s)+'. '+s.why;b.style.cssText='display:inline-block;width:auto';box.append(b)}
+  return box;
+}
+const ABOUT={food:'Food and drink your records mention. Dashed ones were only mentioned, not something you say you had.',culture:'Films, music, books and other culture. Dashed ones were only mentioned: nothing you wrote says you watched, heard, read or went to them.',learned:'Courses, skills and things you learned, were shown or did for the first time, from every page, photo and document.',gave:'Things you did for other people.'};
+const online=s=>s.place=='Online'&&s.lat==null;
+function group(list){const groups=new Map();for(const s of list){const at=spotOf(s),k=at?s.flight||s.place+s.lat.toFixed(3)+s.lon.toFixed(3):online(s)?'online':'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}return[...groups]}
+function placeBox(list,title,mark){ // the popup for one place: chips, and one of them opened
+  const box=el('div'),all=()=>{box.replaceChildren(el('strong',title));for(const [k,n] of KINDS){const mine=list.filter(s=>KIND(s)==k);if(mine.length){box.append(el('div',n,'muted'));chips(mine,box,s=>setTimeout(()=>{skillBox(s,box);box.append(button('Back to all',()=>setTimeout(()=>{all();mark().getPopup().update()})));mark().getPopup().update()}))}}};// after the click, or Leaflet closes the popup
+  all();return{box,all};
+}
+function drawItems(){
+  if(view=='gave')return drawGave();
+  const points=[];$('skilltext').textContent=ABOUT[view]+' All are suggestions: click one to keep, move, correct or remove it.';
+  const list=data.skills.filter(s=>KIND(s)==view&&inRange(s.date||s.day)),groups=group(list).sort((a,b)=>(a[0]=='')-(b[0]=='')||b[1].length-a[1].length);
+  const tint={food:'#b35c00',culture:'#a3307e',learned:'#1c7a4a'}[view];
+  for(const [k,list] of groups){
+    let mark;const net=k=='online';
+    if(k&&!net){const at=spotOf(list[0]),{box,all}=placeBox(list,list[0].place,()=>mark),names=new Set(list.map(s=>s.name)).size,did=list.some(s=>s.how!='mention');
+      if(list[0].flight)L.polyline(arc(flightOf(list[0])),{color:'#4a5a66',weight:2,opacity:.7,interactive:false}).addTo(skillLayer);
+      mark=(list[0].flight?L.marker(at,{icon:sign('plane',28),title:list[0].place}):L.circleMarker(at,{radius:Math.min(18,8+names/2),color:did?'#fff':tint,weight:2,dashArray:did?null:'4 3',fillColor:did?tint:'#fff',fillOpacity:.9})).bindPopup(box,{maxWidth:300}).on('popupclose',all).addTo(skillLayer);points.push(at)}
+    const a=el('article'),detail=el('div');a.append(el('h2',k?list[0].place:'No place yet'));
+    if(net)a.append(el('div','Channels and podcasts are online, so they are not on the map.','muted'));
+    else if(k)a.append(button('Show on the map',()=>{map.setView(mark.getLatLng(),list[0].flight?4:Math.max(map.getZoom(),12),{animate:false});mark.openPopup()}),el('div'));
+    else a.append(el('div','Nothing in the writing says where these belong. Click one to place it.','muted'));
+    chips(list,a,s=>{detail.className='sample';skillBox(s,detail)});a.append(detail);$('entries').append(a);
+  }
+  if(!groups.length)$('entries').append(el('p',{food:'No food found yet.',culture:'No films, music, books or other culture found yet.',learned:'Nothing learned found yet.'}[view]));
+  if(first&&points.length){map.fitBounds(points,{padding:[40,40],maxZoom:12,animate:false});first=false}
+}
+// ---- what you did for others, under the workplace or place where you did it ----
+const MON=d=>d.length<5?d:new Date(d.slice(0,7)+'-15T12:00').toLocaleDateString('en-NZ',{month:'short',year:'numeric'});
+const period=j=>!j.since?(j.until?'until '+MON(j.until):''):j.until?(j.until==j.since?MON(j.since):MON(j.since)+' to '+MON(j.until)):'from '+MON(j.since);
+const jobLine=j=>[j.role||{work:'Worked here',volunteer:'Volunteered here',study:'Studied here'}[j.kind],period(j)].filter(Boolean).join(', ');
+function jobInRange(j){const a=$('from').value,b=$('to').value;if(!a&&!b)return true;if(!j.since)return false;return(!b||j.since<=b.slice(0,j.since.length))&&(!a||!j.until||j.until>=a.slice(0,j.until.length))}
+function drawGave(){
+  const points=[],groups=new Map(),name=t=>(t||'').toLowerCase().replace(/^the /,'').replace(/[^a-z0-9]+/g,' ').trim();$('skilltext').textContent=ABOUT.gave+' All are suggestions: click one to keep, move, correct or remove it.';
+  const into=(k,title)=>{if(!groups.has(k))groups.set(k,{title,jobs:[],list:[]});return groups.get(k)};
+  for(const j of data.jobs)if(jobInRange(j))into(name(j.name),j.name).jobs.push(j);
+  for(const s of data.skills)if(KIND(s)=='gave'&&inRange(s.date||s.day)){const j=s.job&&data.jobs.find(j=>j.id==s.job);into(j?name(j.name):name(s.place),j?j.name:s.place||'No place yet').list.push(s)}
+  const rank=([k,g])=>k==''?3:g.jobs.length&&g.list.length?0:g.list.length?1:2,newest=g=>[...g.jobs.map(j=>j.since||''),...g.list.map(s=>s.day||'')].sort().pop()||'';
+  for(const [k,g] of [...groups].sort((a,b)=>rank(a)-rank(b)||(newest(a[1])<newest(b[1])?1:-1))){
+    const a=el('article',null,'list'),detail=el('div'),spot=g.jobs.find(j=>j.lat!=null)||g.list.find(s=>s.lat!=null),done=[...g.list].sort((a,b)=>(a.day||'')<(b.day||'')?1:-1);a.append(el('h2',g.title));
+    for(const j of g.jobs)a.append(el('div',jobLine(j),'muted'));
+    let mark;if(spot){const at=[spot.lat,spot.lon],{box,all}=gaveBox(g,()=>mark);points.push(at);
+      mark=(g.jobs.length?L.marker(at,{icon:sign('job',28),title:g.title}):L.circleMarker(at,{radius:Math.min(18,8+done.length/2),color:'#fff',weight:2,fillColor:'#6a6a00',fillOpacity:.9})).bindPopup(box,{maxWidth:300}).on('popupclose',all).addTo(skillLayer);
+      if(g.jobs.length&&done.length)badge(at,done,mark);
+      const go=button('Show on the map',()=>{map.setView(at,Math.max(map.getZoom(),13),{animate:false});mark.openPopup()});go.style.cssText='display:inline-block;color:inherit;text-decoration:none;border:1px solid #8b9a92;padding:3px 9px;margin:4px 0';a.append(go)}
+    else if(g.jobs.length)a.append(el('div','Not on the map yet. Open it in the list of roles to place it.','warn'));
+    for(const s of done){const b=button(s.name,()=>{detail.className='sample';skillBox(s,detail);b.after(detail)});a.append(b,el('div',s.how=='mention'?'Only mentioned':s.date?dayOf(s):s.since?period(s):'','muted'))}
+    if(!done.length)a.append(el('div','Nothing you have added says what you did here.','muted'));
+    if(g.jobs.length){const b=button('Add something you did here',()=>addDone(g.jobs[0]));a.append(b)}
+    a.append(detail);$('entries').append(a);
+  }
+  if(!groups.size)$('entries').append(el('p','Nothing found yet. It looks for writing such as "I helped set up" or "I volunteered at".'));
+  if(first&&points.length){map.fitBounds(points,{padding:[40,40],maxZoom:12,animate:false});first=false}
+}
+function gaveBox(g,mark){ // the popup of a workplace: your roles there, and what you did
+  const box=el('div'),all=()=>{box.replaceChildren(el('strong',g.title));for(const j of g.jobs)box.append(el('div',jobLine(j),'muted'));
+    if(g.list.length){box.append(el('div','What you did','muted'));chips(g.list,box,s=>setTimeout(()=>{skillBox(s,box);box.append(button('Back to all',()=>setTimeout(()=>{all();mark().getPopup().update()})));mark().getPopup().update()}))}
+    for(const j of g.jobs)box.append(button('Correct '+(j.role||j.name),()=>openJob(j)))};
+  all();return{box,all};
+}
+const addDone=j=>{const name=prompt('What did you do at '+j.name+'?');if(name)change('/api/skill/add',{name,kind:'gave',job:j.id})};
+function drawJobs(show){
+  const spots=new Map();for(const j of data.jobs)if(j.lat!=null&&show){const k=j.lat.toFixed(4)+','+j.lon.toFixed(4);if(!spots.has(k))spots.set(k,[]);spots.get(k).push(j)}
+  for(const list of spots.values()){let mark;const ids=new Set(list.map(j=>j.id)),{box,all}=gaveBox({title:[...new Set(list.map(j=>j.name))].join(', '),jobs:list,list:data.skills.filter(s=>KIND(s)=='gave'&&ids.has(s.job))},()=>mark);
+    mark=L.marker([list[0].lat,list[0].lon],{icon:sign('job',26),title:list[0].name}).bindPopup(box,{maxWidth:300}).on('popupclose',all).addTo(skillLayer)}
+  const w=data.work;$('showwork').checked=w;$('jobs').firstChild.textContent=`Workplaces and roles (${data.jobs.length})`;$('jobsabout').textContent=w?'Where you worked, volunteered or studied, only from your diary and files you add. Nothing is looked up online. What you did there is under Contributed.':'Where you worked, volunteered or held a role, from your diary pages alone. Work named in any other file, such as a CV, is left out.';
+$('joblist').replaceChildren(...data.jobs.map(j=>{const a=el('article');a.id='job'+j.id;a.append(jobBox(j));return a}));
+}
+function openJob(j){if(timing)closeTime();$('jobs').open=true;const a=$('job'+j.id);if(a)setTimeout(()=>a.scrollIntoView({block:'center'}),50)}
+function jobBox(j){
+  const d=el('div'),save=x=>change('/api/workplace',{...j,...x}),row=el('div',null,'row');
+  d.append(el('strong',j.name),el('div',jobLine(j)),el('div',j.why,'muted'));if(j.lat==null)d.append(el('div','Not on the map yet','warn'));
+  const pick=el('select');pick.setAttribute('aria-label','What it was');for(const [v,t] of [['work','Work'],['volunteer','Volunteer or role'],['study','Study']])pick.append(new Option(t,v));pick.value=j.kind;pick.onchange=()=>save({kind:pick.value});row.append(pick);
+  for(const [k,t] of [['since','From'],['until','until']]){const l=el('label',t+' '),i=el('input');i.type='text';i.size=9;i.placeholder='Mar 2022';i.value=j[k]?MON(j[k]):'';i.onchange=()=>save({[k]:i.value});l.append(i);row.append(l)}
+  d.append(row);const more=el('div',null,'row');
+  more.append(button(j.lat==null?'Place it on the map':'Move it',()=>startPlacing('Click where '+j.name+' is.',p=>save(p))),button('Rename',()=>{const name=prompt('Name of the workplace',j.name);if(name)save({name})}),button('Role',()=>{const role=prompt('What you were there',j.role||'');if(role!=null)save({role})}),button('Add something you did here',()=>addDone(j)),button('Not mine',()=>change('/api/workplace',{id:j.id,remove:true})));
+  if(j.lat!=null)more.append(button('Show on the map',()=>map.setView([j.lat,j.lon],14,{animate:false})));d.append(more);return d;
+}
+$('showwork').onchange=()=>change('/api/work',{on:$('showwork').checked});
+$('addjob').onclick=()=>{const name=prompt('Name of the workplace, club or school');if(name)startPlacing('Click where '+name+' is.',p=>change('/api/workplace',{name,kind:'work',...p}))};
+function setView(v){view=v;opened=null;limit=40;first=true;for(const b of $('view').children)b.setAttribute('aria-pressed',b.dataset.view==v);map.closePopup();$('side').scrollTop=0;draw()}
+for(const b of $('view').children)b.onclick=()=>setView(b.dataset.view);
+$('add').addEventListener('toggle',()=>{if($('add').open)draw()});
+$('addskill').onclick=()=>{const name=prompt({food:'The food or drink you had',culture:'The film, music, book or other culture',learned:'What you learned',gave:'What you did for somebody'}[view]);if(!name)return;const place=prompt({food:'Where you had it',culture:'Where you came across it',learned:'Where you learned it',gave:'Where you did it'}[view]);if(place)startPlacing('Click where '+place+' is.',p=>change('/api/skill/add',{name,place,kind:view=='learned'?'skill':view,...p}))};
+const MARK=(e,m)=>L.circleMarker([m.lat,m.lon],m.status=='check'?{radius:8,color:colour(m),weight:3,fillColor:colour(m),fillOpacity:.25}:{radius:8,color:'#fff',weight:2,fillColor:colour(m),fillOpacity:.95}).bindPopup(()=>popup(e,m),{maxWidth:280});
+let limit=40;
+function documents(){ // every file once, with its entries and what was found in it
+  const docs=new Map(),byPage=new Map(),found=new Map();
+  for(const s of data.skills)if(s.entry_id){if(!found.has(s.entry_id))found.set(s.entry_id,[]);found.get(s.entry_id).push(s)}
+  for(const e of data.entries){if(!docs.has(e.doc))docs.set(e.doc,{doc:e.doc,title:e.page.replace(/, (page|picture) \d+$/,''),entries:[],items:[]});const d=docs.get(e.doc);d.entries.push(e);d.items.push(...(found.get(e.id)||[]));byPage.set(e.page_id,d)}
+  const titled=new Map([...docs.values()].map(d=>[d.title,d]));
+  for(const p of data.pages)if(!byPage.has(p.id)){const d=titled.get(p.title.replace(/, (page|picture) \d+$/,''));if(d)(d.empty||(d.empty=[])).push(p);else docs.set('blank'+p.id,{doc:'blank'+p.id,title:p.title,entries:[],items:[],blank:p})}
+  return[...docs.values()];
+}
+const named=(n,one,many)=>`${n} ${n==1?one:many}`;
+function draw(){
+  const rides=[],knowing=[];layer.clearLayers();rideLayer.clearLayers();skillLayer.clearLayers();badgeLayer.clearLayers();badged=[];markers={};$('entries').textContent='';
+  const maps=view=='docs'||view=='places';$('diaryfilters').hidden=!maps;$('skillhelp').hidden=maps;$('itemkeys').hidden=view!='docs';drawHomes(maps);drawJobs(maps);
+  if(!maps){$('mytrails').hidden=$('together').hidden=true;return drawItems()}
+  const only=$('only').checked,points=[],docs=documents();let waiting=0;
+  for(const e of data.entries){
+    const checks=e.mentions.filter(m=>m.status=='check').length;waiting+=checks+(e.note?1:0);
+    e.shown=inRange(e.date)&&(!only||checks||e.note||!e.checked)&&(!opened||e.doc==opened);
+    if(e.shown)for(const m of e.mentions)if(m.status!='ignored'){const k=MARK(e,m).addTo(layer);markers[m.id]=k;points.push([m.lat,m.lon])}
+  }
+  if(view=='docs')drawBadges(docs.flatMap(d=>d.items).filter(s=>data.byId.get(s.entry_id)?.shown&&$('k'+KIND(s)).checked));
+  else drawFlights([]);
+  if($('rides').checked&&!opened)for(const c of data.checkins){
+    if(c.lat==null||!inRange(c.date))continue;
+    points.push([c.lat,c.lon]);
+    if(c.track)L.polyline(c.track,{color:'#6b4fa0',weight:3}).addTo(rideLayer);
+    rides.push([c.name,c.date,L.circleMarker([c.lat,c.lon],{radius:13,color:'#6b4fa0',weight:2,fill:true,fillOpacity:.08}).bindPopup(()=>{const d=el('div');d.append(el('strong',c.name),el('div','Check-in, '+nice(c.date)));if(c.near)d.append(el('div','Approximate: placed at '+c.near,'muted'));if(c.near!=null)d.append(placeTrail(c.name));return d}).addTo(rideLayer).bringToBack()]);
+  }
+  $('knownrow').hidden=!data.known.length;$('knowncount').textContent=data.known.length;
+  if($('knowns').checked&&!opened&&!$('from').value&&!$('to').value)for(const k of data.known){
+    points.push([k.lat,k.lon]);
+    knowing.push([k.name,null,L.circleMarker([k.lat,k.lon],{radius:8,color:'#7a5a00',weight:2,dashArray:'4 3',fillColor:'#fff',fillOpacity:.75}).bindPopup(()=>{const d=el('div');d.append(el('strong',k.name),el('div',"You know it, but haven't done it"),el('div',k.why,'muted'));
+      if(k.page_id)d.append(picture({page_id:k.page_id,page:k.page,kind:'photo'}));
+      d.append(button("I've done it",()=>change('/api/known',{key:k.key,state:'done'})),button('Remove it',()=>change('/api/known',{key:k.key,state:'removed'})));return d},{maxWidth:280}).addTo(rideLayer)]);
+  }
+  const go=([name,date,mark])=>button(name+(date?', '+nice(date):''),()=>{map.setView(mark.getLatLng(),15,{animate:false});mark.openPopup()});
+  $('mytrails').hidden=view=='places'||!!opened||!rides.length&&!knowing.length;$('mytrails').firstChild.textContent=`Trails: ${rides.length} done, ${knowing.length} I know`;
+  $('mytraillist').replaceChildren(...rides.map(go),...(knowing.length?[el('div',"Know it, haven't done it",'muted')]:[]),...knowing.map(go));
+  if(view=='places')listPlaces(rides,knowing,go);else if(opened)openedDocument(docs.find(d=>d.doc==opened));else listDocuments(docs,only);
+  const lost={};for(const c of data.checkins)if(c.lat==null)lost[c.name]=(lost[c.name]||0)+1;
+  const names=Object.keys(lost).sort((a,b)=>lost[b]-lost[a]);$('trails').hidden=!names.length;$('trails').firstChild.textContent=`Trails to place (${names.length})`;
+  $('traillist').replaceChildren(...names.map(n=>{const r=el('div',null,'row');r.append(el('span',n),placeTrail(n));return r}));
+  drawTogether();
+  $('folder').textContent=data.folder;$('noplaces').hidden=data.places>0;$('next').hidden=!unchecked().length;$('next').textContent=`Check pages (${unchecked().length})`;
+  drawFolders();drawTree();
+  $('count').textContent=waiting;$('sample').hidden=!(data.pages.some(p=>p.sample)||data.sample_places);
+  $('pages').textContent='';$('pages').append(el('p',`${data.pages.length} page${data.pages.length==1?"":"s"}, ${data.places} place names, ${data.checkins.length} check-ins`,'muted'));
+  if($('add').open)for(const a of data.added){const title=(a.pages?a.title:a.title.split(/[\\/]/).pop()).replace(/, (page|picture) \d+$/,''),r=el('div',null,'row');r.append(el('span',title),eraseButton(a.doc,title));$('pages').append(r)}
+  if(first&&points.length){map.fitBounds(points,{padding:[40,40],maxZoom:12,animate:false});first=false}
+}
+function drawFlights(items){
+  const on=new Map();for(const s of items)if(s.flight){const k=s.entry_id+flightOf(s).name;if(!on.has(k))on.set(k,[]);on.get(k).push(s)}
+  for(const e of data.entries)if(e.shown)for(const f of e.flights){
+    const path=arc(f),list=on.get(e.id+f.name)||[];let mark;const{box,all}=placeBox(list,'Flight, '+f.name,()=>mark);
+    L.polyline(path,{color:'#4a5a66',weight:2,opacity:.7,interactive:false}).addTo(skillLayer);
+    mark=L.marker(path[16],{icon:sign('plane',28),title:'Flight, '+f.name}).bindPopup(box,{maxWidth:300}).on('popupclose',all).addTo(skillLayer);
+    badge(path[16],list,mark);
+  }
+}
+function badge(at,list,mark,title){ // small numbers around a place: food above left, culture above right, learned below left, contributed below right
+  for(const [k,x,y] of [['food',26,24],['culture',-6,24],['learned',26,-9],['gave',-6,-9]]){
+    const mine=list.filter(s=>KIND(s)==k);if(!mine.length)continue;
+    const b=L.marker(at,{icon:L.divIcon({className:`badge ${k}${mine.every(s=>s.how=='mention')?' said':''}`,html:String(new Set(mine.map(s=>s.name)).size),iconSize:[20,18],iconAnchor:[x,y]}),title:Object.fromEntries(KINDS)[k]+': '+[...new Set(mine.map(s=>s.name))].join(', ')}).addTo(mark?skillLayer:badgeLayer);
+    if(mark)b.on('click',()=>mark.openPopup());else{let own;const{box,all}=placeBox(list,title,()=>own);own=b.bindPopup(box,{maxWidth:300}).on('popupclose',all)}
+  }
+}
+const badgeLayer=L.layerGroup().addTo(map);let badged=[];
+function drawBadges(items){badged=items.filter(s=>!s.flight&&s.lat!=null);nearBadges();drawFlights(items)}
+function nearBadges(){ // places too close together to tell apart at this zoom share their numbers
+  badgeLayer.clearLayers();const spots=[];
+  for(const [,list] of group(badged)){const q=map.project([list[0].lat,list[0].lon]),o=spots.find(o=>o.q.distanceTo(q)<34);if(o){o.list.push(...list);o.names.add(list[0].place)}else spots.push({q,list:[...list],names:new Set([list[0].place])})}
+  for(const o of spots){const [name,...rest]=o.names;badge([o.list[0].lat,o.list[0].lon],o.list,null,name+(rest.length?` and ${rest.length} more nearby`:''))}
+}
+map.on('zoomend',()=>{if(badged.length)nearBadges()});
+function drawHomes(show){
+  if(show)for(const h of data.homes)if(h.lat!=null)L.marker([h.lat,h.lon],{icon:sign('home',26),title:'Home, '+h.name}).bindPopup(()=>homeBox(h),{maxWidth:280}).addTo(skillLayer);
+  $('homes').firstChild.textContent=`Homes (${data.homes.length})`;$('homelist').replaceChildren(...data.homes.map(h=>{const a=el('article');a.append(homeBox(h));if(h.lat!=null)a.append(button('Show on the map',()=>map.setView([h.lat,h.lon],13,{animate:false})));return a}));
+}
+function homeBox(h){
+  const d=el('div'),save=x=>change('/api/home',{id:h.id,name:h.name,lat:h.lat,lon:h.lon,since:h.since,until:h.until,...x}),row=el('div',null,'row');
+  d.append(el('strong',h.name),el('div',h.why,'muted'));if(h.lat==null)d.append(el('div','Not on the map yet, so it is not used','warn'));if(h.status=='found')d.append(el('div','Found in your writing. Check that it is right.','warn'));
+  const pick=(k,text)=>{const l=el('label',text+' '),i=el('input');i.type='date';i.value=h[k]||'';i.onchange=()=>save({[k]:i.value});l.append(i);row.append(l)};pick('since','Lived here from');pick('until','until');
+  d.append(row,button(h.lat==null?'Place it on the map':'Move it on the map',()=>startPlacing('Click where '+h.name+' is.',p=>save(p))),button('Rename',()=>{const name=prompt('Name of this home',h.name);if(name)save({name})}),button('Not my home',()=>change('/api/home',{id:h.id,remove:true})));return d;
+}
+$('addhome').onclick=()=>{const name=prompt('Name or street of the home');if(name)startPlacing('Click where '+name+' is.',p=>change('/api/home',{name,...p}))};
+function listPlaces(rides,knowing,go){
+  const kinds=[['alone','Went on your own'],['event','Events with other people'],['planned','Planned or talked about, not there yet'],['earlier','Remembered from an earlier time'],['mention','Only mentioned']];
+  for(const [how,title] of kinds){
+    const seen=new Map();for(const e of data.entries)if(e.shown)for(const m of e.mentions)if((m.how=='mention'&&m.time||m.how)==how&&!['ignored','checkin'].includes(m.status)){const k=m.name+m.lat.toFixed(3)+m.lon.toFixed(3);if(!seen.has(k))seen.set(k,{m,days:new Set()});if(m.day)seen.get(k).days.add(dayOf(m))}
+    if(!seen.size)continue;
+    const a=el('article',null,'list');a.append(el('h2',`${title} (${seen.size})`));for(const {m,days} of [...seen.values()].slice(0,limit*5)){a.append(button(m.name+(m.status=='check'?' ?':''),()=>show(m)));a.append(el('div',[...days].slice(0,3).join('; ')+(days.size>3?` and ${days.size-3} more`:''),'muted'))}
+    $('entries').append(a);
+  }
+  if(rides.length||knowing.length){const a=el('article',null,'list');a.append(el('h2',`Trails done (${rides.length})`),...rides.map(go));if(knowing.length)a.append(el('h2',`Trails I know but haven't done (${knowing.length})`),...knowing.map(go));$('entries').append(a)}
+  if(!$('entries').children.length)$('entries').append(el('p','No places match these filters.'));
+}
+function openDocument(doc){opened=doc;first=true;map.closePopup();draw();$('entries').scrollIntoView()}
+function listDocuments(docs,only){
+  const some=$('from').value||$('to').value,list=docs.filter(d=>d.blank?!some:d.entries.some(e=>e.shown)).sort((a,b)=>!!b.blank-!!a.blank);
+  for(const d of list.slice(0,limit)){
+    const c=button(null,()=>d.blank?openCheck(d.blank.id):openDocument(d.doc)),text=el('span'),e=d.entries[0],pic=d.blank||e;c.className='card';
+    if(pic.picture){const i=el('img');i.loading='lazy';i.alt='';shot(i,d.blank?d.blank.id:e.page_id);c.append(i)}
+    const dates=[...new Set(d.entries.filter(e=>e.date).map(when))],places=new Set(d.entries.flatMap(e=>e.mentions).filter(m=>m.status!='ignored').map(m=>m.name)).size,n=k=>new Set(d.items.filter(s=>KIND(s)==k).map(s=>s.name)).size;
+    text.append(el('strong',d.title),el('span',d.blank?'The computer could not read any writing here. Click to type it in.':dates.length>2?`${dates[0]} to ${dates[dates.length-1]}`:dates.join(', ')||'No date','muted'));
+    if(!d.blank)text.append(el('span',[places&&named(places,'place','places'),n('food')&&named(n('food'),'food','foods'),n('culture')&&n('culture')+' culture',n('learned')&&n('learned')+' learned',n('gave')&&n('gave')+' contributed'].filter(Boolean).join(', ')||'Nothing found in it','muted'));
+    const lost=d.entries.reduce((n,e)=>n+e.lost.length,0);if(lost)text.append(el('span',`${named(lost,'name','names')} that might be ${lost==1?'a place':'places'}, not on the map`,'muted'));
+    if(d.entries.some(e=>!e.checked))text.append(el('span','Not checked yet','warn'));
+    c.append(text);$('entries').append(c);
+  }
+  if(list.length>limit)$('entries').append(button(`Show more (${list.length-limit} left)`,()=>{limit+=40;const y=$('side').scrollTop;draw();$('side').scrollTop=y}));
+  if(!list.length){$('entries').append(el('p',data.entries.length?'Nothing matches these filters.':'No diary pages yet. Add one above.'));if(!data.entries.length)$('entries').append(button('Load made-up sample',()=>change('/api/sample')))}
+}
+function openedDocument(d){
+  if(!d){opened=null;return draw()}
+  const top=el('article'),detail=el('div');top.append(button('← All documents',()=>{opened=null;first=true;map.closePopup();draw()}),el('h2',d.title),eraseButton(d.doc,d.title));
+  const spots=new Map();for(const e of d.entries)for(const m of e.mentions)if(m.status!='ignored'&&!spots.has(m.name+m.how))spots.set(m.name+m.how,m);
+  if(spots.size){top.append(el('h3','Places'));for(const m of spots.values()){const b=button(m.name,()=>show(m));b.className='place '+m.status;b.style.borderBottomColor=colour(m);b.title={alone:'Went on your own',event:'Event with other people',mention:'Only mentioned'}[m.how];top.append(b,' ')}}
+  for(const [k,n] of KINDS){const mine=d.items.filter(s=>KIND(s)==k);if(mine.length){top.append(el('h3',n));chips(mine,top,s=>openItem(s,detail))}}
+  for(const p of d.empty||[])top.append(el('div',p.title.slice(d.title.length).replace(/^, /,'')+': no writing could be read','muted'),button('Look at it, or type it in',()=>openCheck(p.id)));
+  top.append(detail);$('entries').append(top);
+  const lastOf=new Map();for(const p of data.pages)if(p.kind=='page'&&!d.entries.some(e=>e.page_id==p.id))lastOf.set(p.title.replace(/, (page|picture) \d+$/,''),p); // one choice for each file: its last page
+  const others=[...lastOf].map(([title,p])=>({title,id:p.id})),long=d.entries.length>6;let last=null;
+  for(const e of d.entries){
+    if(!e.shown)continue;
+    let a=el('article');$('entries').append(a);
+    if(long){const x=el('details');x.append(el('summary',(d.entries.length>1&&e.page!=d.title?e.page.slice(d.title.length).replace(/^, /,'')+(e.date?', ':''):'')+(e.date?when(e):'')||'Text'));a.append(x);a=x}
+    else a.append(el('h2',when(e)));
+    if(e.week==1)a.append(el('div','A guess: photographed together with a page from that week','warn'));
+    if(e.week==3)a.append(el('div','Worked out from the page before it','warn'));
+    if(e.note)a.append(el('div',e.note,'warn'));
+    if(!e.checked)a.append(el('div','Read by the computer, not checked yet','warn'));
+    if(e.picture&&last!=e.page_id)a.append(picture(e));
+    if(e.text)a.append(story(e,detail));
+    for(const m of e.mentions)if(m.status!='ignored'&&m.start<0){const b=button(m.name,()=>show(m));b.className='place '+m.status;b.style.borderBottomColor=colour(m);a.append(b,' ')}
+    if(!e.mentions.some(m=>m.status!='ignored'))a.append(el('div','No place found','warn'));
+    if(e.lost.length){const x=el('details');x.append(el('summary',`Might be places, not on the map (${e.lost.length})`));for(const [name,start] of e.lost){const r=el('div',null,'row');r.append(el('span',name),button('Place it',()=>startPlacing('Click where '+name+' is.',p=>change('/api/mention/add',{entry_id:e.id,name,start,...p}))),button('Not a place',()=>change('/api/lost',{page_id:e.page_id,name})));x.append(r)}a.append(x)}
+    const add=button('Add a place',()=>{const name=prompt('Name of the place');if(name)startPlacing('Click where '+name+' is.',p=>change('/api/mention/add',{entry_id:e.id,name,...p}))});
+    const day=el('input');day.type='date';day.value=e.date||'';day.setAttribute('aria-label','Date of this entry');
+    const row=el('div',null,'row');if(e.picture)row.append(e.kind=='photo'?button('This is a diary page',()=>change('/api/page/kind',{id:e.page_id,kind:'page'})):button(e.checked?'Edit text':'Check text',()=>openCheck(e.page_id)));
+    row.append(add,day,button(e.note?'Date is right':'Save date',()=>day.value?change('/api/entry/date',{id:e.id,date:day.value}):say('Choose a date first',true)),button('Some time that week',()=>day.value?change('/api/week',{pages:[e.page_id],entry_id:e.id,date:day.value}):say('Choose any day in that week first',true)));a.append(row);
+    if(e.kind=='page'&&last!=e.page_id&&others.length&&(e.week||!e.date)){
+      const pick=el('select'),l=el('label','This page comes straight after ');pick.append(new Option('not set',''));for(const p of others)pick.append(new Option(p.title,p.id));pick.value=data.follows[e.page_id]||'';pick.onchange=()=>change('/api/follows',{page:e.page_id,after:pick.value?+pick.value:null});l.append(pick);a.append(l,el('div','Its day names then carry on from the last day of that page.','muted'));
+    }
+    last=e.page_id;
+  }
+}
+function drawTogether(){
+  const list=data.together||[],ask=list.filter(g=>g.state!='yours');
+  $('together').hidden=!list.length;$('together').firstChild.textContent=`Pages photographed together (${ask.length} to check)`;
+  $('togetherlist').replaceChildren(...list.map(g=>{
+    const a=el('article');a.append(el('div',g.titles.join(', ')));
+    a.append(el('div',g.state=='yours'?'You have set this one.':g.state=='unsure'?`Not sure these are one week. ${g.why}.`:g.week?`Probably the same week: the week of ${nice(g.week)}.`:'Probably the same week, but nothing on them says which.',g.state=='yours'?'muted':'warn'));
+    const day=el('input');day.type='date';day.value=g.week||'';day.setAttribute('aria-label','Any day in the week these were written');
+    const row=el('div',null,'row');row.append(day,button('Same week',()=>day.value?change('/api/week',{pages:g.pages,date:day.value}):say('Choose any day in that week first',true)),button('Not the same week',()=>change('/api/week',{pages:g.pages})),button('These follow each other, in this order',()=>change('/api/follows',{pages:g.pages})));
+    a.append(row);return a}));
+}
+// ---- visits over time: how many visits each place had in each week, month or year ----
+let timing=false,timer=null,frames=null,at=0;
+const timeLayer=L.layerGroup();
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function startOf(date,step){const d=new Date(date+'T12:00');if(step=='week')d.setDate(d.getDate()-(d.getDay()+6)%7);else{d.setDate(1);if(step=='year')d.setMonth(0)}return d}
+function later(d,step){d=new Date(d);if(step=='week')d.setDate(d.getDate()+7);else if(step=='month')d.setMonth(d.getMonth()+1);else d.setFullYear(d.getFullYear()+1);return d}
+const label=(d,step)=>step=='week'?'Week of '+d.toLocaleDateString('en-NZ',{day:'numeric',month:'long',year:'numeric'}):step=='month'?d.toLocaleDateString('en-NZ',{month:'long',year:'numeric'}):String(d.getFullYear());
+const what=()=>$('what').value,UNIT=n=>`${n} ${what()=='places'?'visit':'thing'}${n==1?'':'s'}`;
+function itemVisits(){ // food, culture or things learned, in the order you had, saw or learned them
+  const all=data.skills.filter(s=>KIND(s)==what()&&s.how!='mention'),list=all.filter(s=>s.day&&s.lat!=null&&inRange(s.day)).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.entry_id-b.entry_id||a.start-b.start);
+  const add=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
+  return{list:list.map(s=>{const e=data.byId.get(s.entry_id),week=s.about&&e&&e.week;return{item:s,name:s.place,names:[s.place],lat:s.lat,lon:s.lon,date:s.day,about:s.about,lo:week?e.date:s.day,hi:week?add(e.date,6):s.day,named:!week||e.parts.length>1,known:!s.about,kind:s.place.startsWith('Home, ')?'home':'item',how:'alone',unsure:s.why.startsWith('Assumed'),entry:s.entry_id}}),
+    undated:all.filter(s=>!s.day).length,mentioned:data.skills.filter(s=>KIND(s)==what()&&s.how=='mention').length,placeless:all.filter(s=>s.day&&s.lat==null).length};
+}
+function visits(){
+  if(what()!='places')return itemVisits();
+  const list=data.stops.filter(s=>inRange(s.date)&&(s.kind!='checkin'||$('rides').checked)).map(s=>({...s}));let undated=0,mentioned=0;
+  for(const e of data.entries)for(const m of e.mentions)if(!['ignored','checkin'].includes(m.status)){if(m.how=='mention')mentioned++;else if(!e.date)undated++}
+  return{list,undated,mentioned};
+}
+// ---- the dates under the slider. Each step of the slider is one stop, so a busy month is wider than a quiet one ----
+const THUMB=16; // the slider's knob keeps its middle this far, halved, from each end
+function drawScale(dates){ // dates[i] is the day at position i
+  const box=$('scale'),wide=box.clientWidth,last=dates.length-1;box.dates=dates;box.replaceChildren();if(!last||last<0||!wide)return;
+  const x=i=>THUMB/2+(wide-THUMB)*i/last,put=(tag,cls,i,text)=>{const e=el(tag,text,cls);e.style.left=x(i)+'px';box.append(e);return e};
+  const years=[],yearly=dates.every(d=>d.endsWith('-01-01'));let month=yearly?1e9:-99;
+  dates.forEach((d,i)=>{
+    const y=d.slice(0,4),fresh=!i||y!=dates[i-1].slice(0,4);if(!fresh&&d.slice(0,7)==dates[i-1].slice(0,7))return;
+    put('i',fresh?'y':'',i);
+    if(fresh){const w=years[years.length-1];if(w&&x(i)-x(w.i)<w.text.length*7+12&&x(i)-x(w.i)<70){w.to=y;w.text=w.y+'\u2013'+y.slice(2)}else years.push({i,y,to:y,text:y})}
+    const edge=wide-x(i)<=28;if(x(i)-month>=(edge?60:fresh?30:32)){month=x(i);put('span',edge?'m end':'m',i,new Date(d+'T12:00').toLocaleDateString('en-NZ',{month:'short'}).slice(0,3))}
+  });
+  const spots=years.map(w=>{const long=w.text.length*7+6,end=wide-x(w.i)<long;return{w,end,from:x(w.i)-(end?long:0),to:x(w.i)+(end?0:long)}});let full=1e9;
+  for(const s of spots.reverse())if(s.to<=full){full=s.from;put('span','y'+(s.end?' end':''),s.w.i,s.w.text)}
+}
+$('scale').onclick=e=>{const box=$('scale'),last=box.dates.length-1,f=(e.clientX-box.getBoundingClientRect().left-THUMB/2)/(box.clientWidth-THUMB);$('slide').value=Math.round(Math.min(1,Math.max(0,f))*last);$('slide').oninput()};
+new ResizeObserver(()=>{if(timing&&$('scale').dates)drawScale($('scale').dates)}).observe($('timebox'));
+function setTime(){
+  const {list:every,undated,mentioned,placeless}=visits(),list=every.filter(v=>(v.kind!='home'||v.item)&&!v.back),step=$('step').value,starts=[];
+  if(list.length){const days=list.map(v=>v.date).sort(),end=iso(startOf(days[days.length-1],step));
+    for(let d=startOf(days[0],step);iso(d)<=end;d=later(d,step))starts.push(d)}
+  const index=new Map(starts.map((d,i)=>[iso(d),i]));for(const v of list)v.at=index.get(iso(startOf(v.date,step)));
+  frames={list,step,starts,totals:starts.map((_,i)=>list.filter(v=>v.at==i).length)};at=Math.min(at,Math.max(0,starts.length-1));
+  const top=Math.max(1,...frames.totals);
+  $('bars').replaceChildren(...starts.map((d,i)=>{const n=frames.totals[i],b=el('button'),bar=el('i');bar.style.height=n?Math.max(8,100*n/top)+'%':'0';b.append(bar);b.title=`${label(d,step)}: ${UNIT(n)}`;b.setAttribute('aria-label',b.title);b.tabIndex=-1;b.onclick=()=>{pause();goTo(i)};return b}));
+  $('slide').max=Math.max(0,starts.length-1);drawScale(starts.map(iso));
+  const unsure=list.filter(v=>v.unsure).length,left=[];
+  if(unsure)left.push(what()=='places'?`${unsure} of these ${list.length} visits still need checking`:`${unsure} of these ${list.length} are in the town you were most likely in`);
+  if(undated)left.push(`${undated} place${undated==1?' has':'s have'} no date, so ${undated==1?'it is':'they are'} left out`);
+  if(mentioned)left.push(`${mentioned} only mentioned, so not counted`);
+  if(placeless)left.push(`${placeless} have no place, so they are left out`);
+  $('timenote').textContent=list.length?left.join('. ')+(left.length?'.':''):'No places with a date yet, so there is nothing to play.';
+  gather();goTo(at);
+}
+function gather(){ // places closer than a finger's width at this zoom are counted as one
+  const groups=[];
+  for(const v of frames.list){const q=map.project([v.lat,v.lon]);let g=groups.find(g=>g.q.distanceTo(q)<40);if(!g){g={q,seen:[]};groups.push(g)}g.seen.push(v)}
+  for(const g of groups){const n=g.seen.length;g.pos=[g.seen.reduce((a,v)=>a+v.lat,0)/n,g.seen.reduce((a,v)=>a+v.lon,0)/n];g.count=frames.starts.map((_,i)=>g.seen.filter(v=>v.at==i).length);
+    const names=[...new Set(g.seen.map(v=>v.name))];g.name=names[0]+(names.length>1?` and ${names.length-1} more nearby`:'')}
+  frames.groups=groups;frames.top=Math.max(4,...groups.flatMap(g=>g.count));
+}
+const mix=f=>'#'+[[0xcf,0x3b],[0xc1,0x1f],[0xea,0x7a]].map(([a,b])=>Math.round(a+(b-a)*f).toString(16).padStart(2,'0')).join('');
+function goTo(i,stay){
+  at=i;timeLayer.clearLayers();$('slide').value=i;[...$('bars').children].forEach((b,n)=>b.classList.toggle('on',n==i));
+  if(!frames.starts.length){$('now').textContent='';return}
+  const text=label(frames.starts[i],frames.step),total=frames.totals[i];$('slide').setAttribute('aria-valuetext',`${text}: ${UNIT(total)}`);let best=null;
+  for(const g of frames.groups){
+    const n=g.count[i],box=()=>{const d=el('div'),here=g.seen.filter(v=>v.at==i);d.append(el('strong',g.name),el('div',`${text}: ${UNIT(n)}. ${g.seen.length} in all`));for(const v of here.slice(0,12))d.append(el('div',`${nice(v.date)}: ${v.item?v.item.name+', ':''}${v.name}${v.unsure?' (needs checking)':''}`,'muted'));return d};
+    if(n){const f=Math.min(1,(n-1)/(frames.top-1));if(!best||n>best.count[i])best=g;
+      L.circleMarker(g.pos,{radius:11+17*Math.sqrt(f),color:'#fff',weight:2,fillColor:mix(f),fillOpacity:.92}).bindPopup(box).bindTooltip(String(n),{permanent:true,direction:'center',className:'num'+(f<.35?' dark':'')}).addTo(timeLayer)}
+    else if(g.count.slice(0,i).some(Boolean))L.circleMarker(g.pos,{radius:4,color:'#fff',weight:1,fillColor:'#6f7a75',fillOpacity:.8}).bindPopup(box).addTo(timeLayer);
+  }
+  $('now').textContent=`${text}: ${total?`${UNIT(total)}, most at ${best.name}`:what()=='places'?'no visits':'nothing'}`;
+  if(!stay&&$('follow').checked&&total){const now=frames.list.filter(v=>v.at==i).map(v=>[v.lat,v.lon]);if(!now.every(q=>map.getBounds().pad(-.1).contains(q))||map.getZoom()<9)map.fitBounds(now,{padding:[50,50],maxZoom:12,animate:false})}
+}
+// ---- point to point: travel through the visits in date order ----
+let trip=null,run=0;
+const tripLayer=L.layerGroup();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The Pi's own browser gets the lighter drawing by itself; a phone or PC looking at the Pi's map does not.
+$('light').checked=/Linux (aarch64|armv)/.test(navigator.platform)&&!/Android/.test(navigator.userAgent);
+function setTrip(){
+  const {list,undated,mentioned,placeless}=visits(),stops=[],items=what()!='places';
+  // For a video you might share: home is only called Home, and is drawn about a kilometre out.
+  if($('hidehome').checked)for(const v of list)if(v.kind=='home'){v.names=['Home'];v.name='Home';v.lat=Math.round(v.lat*100)/100;v.lon=Math.round(v.lon*100)/100}
+  for(const v of list){ // staying in one place overnight is one stop
+    const last=stops[stops.length-1];
+    const near=last&&v.kind!='flight'&&map.distance([last.lat,last.lon],[v.lat,v.lon])<300;
+    if(near&&(!items||last.date==v.date)){last.from.push(v);for(const n of v.names)last.names.add(n);last.end=v;last.unsure=last.unsure||v.unsure;continue}
+    stops.push({...v,names:new Set(v.names),end:v,from:[v]});
+  }
+  let far=0,guess=0;
+  stops.forEach((s,i)=>{const a=stops[i-1];s.key=s.lat.toFixed(3)+','+s.lon.toFixed(3);if(a){
+    const gap=(new Date(s.lo+'T12:00')-new Date(a.end.hi+'T12:00'))/864e5;s.km=map.distance([a.lat,a.lon],[s.lat,s.lon])/1000;s.path=curve(a,s);
+    if(gap>(items?3:1)*GAP)s.cut=`The line stops: ${items?'nothing was found':'you have no visits written down'} between ${short(a.end.hi,'long')} and ${short(s.lo,'long')}`;else{far+=s.km;if(!s.known)guess++}
+    if($('monthly').checked&&s.date.slice(0,7)!=a.end.date.slice(0,7)){s.fresh=true;if(!s.cut)s.note='New month, so a new line starts here'}
+    if($('line').checked&&!$('monthly').checked&&i==tail()+1)s.note='The oldest lines are cleared from here on, to keep the map readable'}s.far=far;
+    s.what=[];if(items){s.items=s.from.map(v=>v.item);return}const did=data.skills.filter(k=>k.how=='did'&&KIND(k)!='learned'&&(k.entry_id==s.entry&&(k.flight?flightOf(k).name==s.flight:k.lat!=null&&s.kind!='flight'&&map.distance([k.lat,k.lon],[s.lat,s.lon])<300)));
+    const say=(k,t)=>{const n=[...new Set(did.filter(x=>x.kind==k).map(x=>k=='food'?/ at /.test(x.name)?x.name[0].toLowerCase()+x.name.slice(1):x.name.toLowerCase().replace(/\b(chinese|thai|indian|korean|japanese|vietnamese|italian|mexican)\b/g,w=>w[0].toUpperCase()+w.slice(1)):x.name.replace(/ \([^)]*\)$/,'')))];if(n.length)s.what.push(t+n.join(', '))};say('food','Had ');say('culture',s.flight?'Watched ':'');say('gave','Contributed: ')});
+  trip={stops,drawn:-9,at:Math.min(trip?trip.at:0,Math.max(0,stops.length-1))};
+  const left=[];
+  if(guess&&$('line').checked)left.push(`Dashed lines (${guess}): only the day or week is known, so the order is a guess`);
+  if(stops.some(s=>s.kind=='home'))left.push('Going home each night is assumed unless you wrote otherwise');
+  if(stops.some(s=>s.about))left.push('"About" means the day was worked out from the day names in your writing');
+  if($('line').checked)left.push('Lines join the places directly. They are not the roads you took');
+  if(stops.some(s=>s.unsure))left.push(items?'"Assumed" means nothing says where, so it is put in the town you were most likely in':'Places marked with a ? still need checking');
+  if(stops.some(s=>s.sorted))left.push('Where a page tells a day out of order, its places are put in the order the wording gives, such as "via", "after" and "that morning"');
+  if(undated)left.push(`${undated} ${items?'':'place'}${items?undated==1?'has':'have':undated==1?' has':'s have'} no date, so ${undated==1?'it is':'they are'} left out`);
+  if(placeless)left.push(`${placeless} ${placeless==1?'has':'have'} no place yet, so ${placeless==1?'it is':'they are'} left out`);
+  if(mentioned)left.push(`${mentioned} only mentioned, planned or remembered, so not included`);
+  $('timenote').textContent=stops.length?left.join('. ')+'.':'No places with a date yet, so there is nothing to play.';
+  $('slide').max=Math.max(0,stops.length-1);drawScale(stops.map(s=>s.about&&!s.named?s.lo:s.date));tripAt(trip.at);
+}
+function curve(a,b){ // a gentle arc, worked out in map units so it looks the same at every zoom
+  const p=map.project([a.lat,a.lon],10),q=map.project([b.lat,b.lon],10),bend=.14,c=L.point((p.x+q.x)/2+(q.y-p.y)*bend,(p.y+q.y)/2-(q.x-p.x)*bend),out=[];
+  for(let i=0;i<=32;i++){const t=i/32,u=1-t;out.push(map.unproject(L.point(u*u*p.x+2*u*t*c.x+t*t*q.x,u*u*p.y+2*u*t*c.y+t*t*q.y),10))}
+  return out;
+}
+const legStyle=s=>({color:s.kind=='flight'?'#4a5a66':'#6b4fa0',weight:3,opacity:.75,dashArray:s.known?null:'5 7',interactive:false});
+// The moving line and dot have a drawing layer of their own, so a frame never redraws the rest of the map.
+map.createPane('moving').style.cssText='z-index:450;pointer-events:none';const moving=L.canvas({pane:'moving'});
+const GAP=30; // days with nothing in them before the line stops
+const tail=()=>$('light').checked?60:300; // older lines are cleared after this many; the places stay
+const stopDay=s=>(s.about?s.named?'About ':'Week of ':'')+nice(s.about&&!s.named?s.lo:s.date);
+const tally=(g,x,i)=>{g.n+=x.items?x.items.length:1;g.when.push([stopDay(x)+(x.items?', '+x.items.map(s=>s.name).join(', '):''),i])};
+function visit(i){
+  const x=trip.stops[i];
+  if(x.fresh)for(const l of trip.legs.splice(0))l.remove();
+  if(i&&$('line').checked&&!x.cut){trip.legs.push(L.polyline(x.path,legStyle(x)).addTo(tripLayer));if(trip.legs.length>tail())trip.legs.shift().remove()}
+  let g=trip.seen.get(x.key);
+  if(!g){g={x,n:0,when:[]};trip.seen.set(x.key,g);
+    g.dot=L.circleMarker([x.lat,x.lon],{radius:7,color:'#fff',weight:2,fillColor:'#6b4fa0',fillOpacity:.85}).bindPopup(()=>{const d=el('div');d.append(el('strong',[...g.x.names].join(', ')),el('div',`${UNIT(g.n)} so far`));for(const [w,at] of g.when.slice(-8))d.append(button(w+': see the page',()=>{pause();tripAt(at);seePage()}));return d},{maxWidth:280}).addTo(tripLayer)}
+  tally(g,x,i);if(g.n>1)g.dot.setRadius(Math.min(16,5+2*g.n));
+}
+function tripAt(n){ // everything up to stop n, standing still
+  const s=trip.stops[n];$('slide').value=trip.at=n;$('big').hidden=!s;if(trip.line){trip.line.remove();trip.line=null}
+  if(!s){tripLayer.clearLayers();$('now').textContent='';showSource(null);return}
+  if(n==trip.drawn+1)visit(n);
+  else if(n!=trip.drawn){
+    tripLayer.clearLayers();trip.seen=new Map();trip.legs=[];
+    for(let i=0;i<=n;i++){const old=i<n-tail();if(old&&trip.seen.has(trip.stops[i].key)){const g=trip.seen.get(trip.stops[i].key);tally(g,trip.stops[i],i);g.dot.options.radius=g.dot._radius=Math.min(16,5+2*g.n)}else if(old){const x=trip.stops[i],path=x.path;x.path=[];visit(i);x.path=path}else visit(i)}
+    trip.mover=L.marker([s.lat,s.lon],{icon:sign('me',34,'me'),pane:'moving',interactive:false,keyboard:false,alt:'You'}).addTo(tripLayer);trip.look='me';
+  }
+  trip.drawn=n;trip.mover.setLatLng([s.lat,s.lon]);wear('me');caption(s,n);
+}
+function wear(what){if(trip.look!=what){trip.look=what;trip.mover.setIcon(sign(what,34,'me'))}}
+const short=(d,m)=>new Date(d+'T12:00').toLocaleDateString('en-NZ',{day:'numeric',month:m,year:'numeric'});
+function caption(s,n){
+  const names=[...s.names],date=s.about?(s.named?'About ':'Week of ')+short(s.named?s.date:s.lo,'short'):short(s.date,'long');
+  $('bigdate').textContent=date;$('bigplace').textContent=names[0]+(names.length>1?` and ${names.length-1} more here`:'')+(s.kind=='home'?' for the night':'')+(s.unsure?' ?':'');$('bigwhat').textContent=s.kind=='flight'?'':s.what.join('. ');$('bigcut').textContent=s.cut||s.note||'';
+  if(s.items){const n=[...new Set(s.items.map(x=>x.name))];$('bigplace').textContent=n.slice(0,3).join(', ')+(n.length>3?` and ${n.length-3} more`:'');$('bigwhat').textContent='at '+names[0]+(s.unsure?' (assumed)':'')}
+  showSource(s,!timer);
+  $('bigcount').textContent=`Stop ${n+1} of ${trip.stops.length}, ${s.far<10?s.far.toFixed(1):Math.round(s.far).toLocaleString('en-NZ')} km in straight lines`;
+  $('now').textContent='';$('slide').setAttribute('aria-valuetext',`${date}: ${names[0]}`);
+}
+// ---- the page behind a stop, beside the map ----
+function showSource(s,full){
+  const box=$('source');box.hidden=!s;if(!s){box.replaceChildren();return}
+  box.replaceChildren(el('h2','Where this stop came from'));const seen=new Set();
+  if(s.sorted)box.append(el('div','The order of the places that day was worked out from the wording, such as "via", "after" or "that morning". You wrote them in another order.','muted'));
+  for(const v of s.from){
+    const e=data.byId.get(v.entry);
+    if(!e){const t=v.item?v.item.title:'Trailforks check-in: '+v.name;if(!seen.has(t))box.append(el('div',t+(v.date?', '+nice(v.date):'')));seen.add(t);continue}
+    if(!seen.has(e.id)){seen.add(e.id);const a=el('article');a.append(el('strong',e.page),el('div',when(e),'muted'));
+      if(e.kind!='photo')a.append(button('Correct the writing on this page',()=>{pause();openCheck(e.page_id)}));
+      a.append(button('Show everything on this page',()=>{closeTime();openDocument(e.doc)}));box.append(a)}
+    if(v.kind=='home'&&!v.item){box.append(el('div','Going home that night is assumed. You can change your homes under "Homes" below.','muted'));continue}
+    const fix=v.item?[v.item]:e.mentions.filter(m=>(v.ids||[]).includes(m.id));
+    for(const m of fix){
+      if(!full){const at=Math.max(0,m.start-80);box.append(el('p',m.start<0?m.name:(at?'…':'')+(e.chars||(e.chars=Array.from(e.text))).slice(at,at+200).join('')+'…'));continue}
+      const d=el('div',null,'fix');if(v.item){skillBox(m,d);if(e.picture)d.append(picture(e))}else d.append(...popup(e,m).childNodes);box.append(el('hr'),d)}
+  }
+  if(!full)box.append(el('div','Pause to correct it.','muted'));
+}
+function seePage(){if(document.fullscreenElement)document.exitFullscreen();$('side').scrollTop=0;$('source').scrollIntoView({block:'start'})}
+$('bigpage').onclick=()=>{pause();seePage()};
+const rest=ms=>new Promise(ok=>{timer=setTimeout(ok,ms/$('speed').value)});
+function look(points,first,home){ // move the map only when the next leg does not already fit well
+  const size=map.getSize(),px=points.map(p=>map.latLngToContainerPoint(p)),inside=px.every(p=>p.x>size.x*.1&&p.x<size.x*.9&&p.y>size.y*.24&&p.y<size.y*.9);
+  const gap=px[0].distanceTo(px[px.length-1]);
+  if(!first&&inside&&(gap>70||map.getZoom()>=(home?12:14)))return 0;
+  const options={paddingTopLeft:[60,120],paddingBottomRight:[60,50],maxZoom:home?12:14};
+  if($('light').checked||still){map.fitBounds(points,{...options,animate:false});return 500}
+  map.flyToBounds(points,{...options,duration:1.1/$('speed').value});return 1250;
+}
+const atHome=(...s)=>$('hidehome').checked&&s.some(x=>x.kind=='home');
+async function travel(){
+  const me=++run,gone=()=>me!=run;timer=1;$('play').textContent='\u23F8 Pause';
+  if(trip.at>=trip.stops.length-1)tripAt(0);
+  const s0=trip.stops[trip.at],s1=trip.stops[trip.at+1];
+  if(s1){await rest(look([[s0.lat,s0.lon],[s1.lat,s1.lon]],true,atHome(s0,s1))+500);if(gone())return}
+  while(trip.at<trip.stops.length-1){
+    const n=trip.at+1,s=trip.stops[n],a=trip.stops[n-1],wait=s.km<.3&&trip.moved?0:look([[a.lat,a.lon],[s.lat,s.lon]],false,atHome(a,s));trip.moved=true;
+    if(wait){await rest(wait);if(gone())return}
+    if(s.cut){$('bigcut').textContent=s.cut;await rest(1600);if(gone())return}
+    if(!still&&!s.cut&&s.km>=.3){
+      if(s.fresh)for(const l of trip.legs.splice(0))l.remove();
+      $('bigcut').textContent=s.note||'';const line=trip.line=$('line').checked?L.polyline([],{...legStyle(s),renderer:moving,pane:'moving',opacity:1,weight:4}).addTo(tripLayer):null,long=(700+450*Math.log10(1+s.km))*(s.kind=='flight'?1.6:1)/$('speed').value,every=$('light').checked?80:0;
+      const from=new Date(a.end.date+'T12:00'),days=(new Date(s.date+'T12:00')-from)/864e5,exact=!a.end.about&&!s.about&&s.kind!='home';
+      if(s.kind=='flight'){wear('plane');$('bigplace').textContent='Flight, '+s.flight;$('bigwhat').textContent=s.what.join('. ')}else $('bigwhat').textContent='';
+      await new Promise(ok=>{let began,last=-1e9;const step=now=>{
+        if(gone())return ok();began??=now;const t=Math.min(1,(now-began)/long);
+        if(t==1||now-last>=every){last=now;const e=t<.5?2*t*t:1-(-2*t+2)**2/2,at=e*32,i=Math.floor(at),p=s.path[i],q=s.path[Math.min(32,i+1)],here=L.latLng(p.lat+(q.lat-p.lat)*(at-i),p.lng+(q.lng-p.lng)*(at-i));
+          if(line)line.setLatLngs([...s.path.slice(0,i+1),here]);trip.mover.setLatLng(here);
+          if(exact&&days>0){const d=new Date(from);d.setDate(d.getDate()+Math.round(days*e));$('bigdate').textContent=d.toLocaleDateString('en-NZ',{day:'numeric',month:'long',year:'numeric'});$('bigplace').textContent='\u2192 '+(s.items?s.items[0].name:[...s.names][0])}}
+        t<1?requestAnimationFrame(step):ok()};requestAnimationFrame(step)});
+      if(gone())return;
+    }
+    tripAt(n);await rest(s.cut||s.note?2200:still||s.items?1500:900);if(gone())return;
+  }
+  const all=trip.stops.map(v=>[v.lat,v.lon]);if($('light').checked||still)map.fitBounds(all,{padding:[60,60],animate:false});else map.flyToBounds(all,{paddingTopLeft:[60,120],paddingBottomRight:[60,50],maxZoom:14,duration:1.5});
+  pause();
+}
+function pause(){run++;clearTimeout(timer);const was=timer;timer=null;if(was&&trip&&trip.stops.length&&timing&&$('mode').value=='journey')tripAt(trip.at);$('play').textContent=timing?'\u25B6 Play':'\u25B6 Play my visits over time'}
+function tick(){
+  if(at>=frames.starts.length-1){pause();return}
+  goTo(at+1);timer=setTimeout(tick,(frames.totals[at]?1200:220)/$('speed').value);
+}
+function setMode(){
+  pause();const trips=$('mode').value=='journey';
+  for(const n of document.querySelectorAll('#time .busy'))n.hidden=trips;for(const n of document.querySelectorAll('#time .trip'))n.hidden=!trips;
+  $('bars').hidden=trips;$('big').hidden=!trips;if(!trips)showSource(null);timeLayer.clearLayers();tripLayer.clearLayers();$('now').textContent='';
+  if(trips)setTrip();else setTime();map.invalidateSize({animate:false});
+}
+function openTime(){
+  timing=true;$('timebox').hidden=false;map.closePopup();for(const l of[layer,rideLayer,skillLayer,badgeLayer])map.removeLayer(l);timeLayer.addTo(map);tripLayer.addTo(map);map.invalidateSize({animate:false});
+  const seen=visits().list,d=seen.map(v=>v.date).sort(),span=d.length?(new Date(d[d.length-1])-new Date(d[0]))/864e5:0;$('step').value=span<=300?'week':span<=1900?'month':'year';
+  at=0;trip=null;setMode();
+  if(seen.length)map.fitBounds(seen.map(v=>[v.lat,v.lon]),{padding:[60,60],maxZoom:12,animate:false});
+}
+function closeTime(){timing=false;pause();showSource(null);$('timebox').hidden=$('big').hidden=true;$('now').textContent='';timeLayer.remove();tripLayer.remove();if(document.fullscreenElement)document.exitFullscreen();for(const l of[layer,rideLayer,skillLayer,badgeLayer])l.addTo(map);map.invalidateSize({animate:false})}
+$('play').onclick=()=>{
+  if(timer)return pause();
+  if(!timing)openTime();
+  if($('mode').value=='journey'){if(trip.stops.length>1)travel();return}
+  if(!frames.starts.length)return;
+  if(at>=frames.starts.length-1)goTo(0);
+  $('play').textContent='\u23F8 Pause';timer=setTimeout(tick,1200/$('speed').value);
+};
+$('line').onchange=$('hidehome').onchange=$('monthly').onchange=()=>setMode();$('what').onchange=()=>{at=0;trip=null;setMode();const seen=visits().list;if(seen.length)map.fitBounds(seen.map(v=>[v.lat,v.lon]),{padding:[60,60],maxZoom:12,animate:false})};$('timeclose').onclick=closeTime;$('mode').onchange=()=>{at=0;trip=null;setMode()};$('step').onchange=()=>{at=0;setTime()};
+$('slide').oninput=()=>{const n=+$('slide').value;pause();if($('mode').value=='journey'){tripAt(n);const s=trip.stops[n],a=trip.stops[Math.max(0,n-1)];map.fitBounds([[a.lat,a.lon],[s.lat,s.lon]],{paddingTopLeft:[60,120],paddingBottomRight:[60,50],maxZoom:14,animate:false})}else goTo(n)};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('mapside').requestFullscreen().catch(()=>say('This browser does not allow full screen',true));
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Leave full screen':'Full screen';setTimeout(()=>map.invalidateSize({animate:false}),100)});
+map.on('zoomend',()=>{if(timing&&frames&&$('mode').value=='busy'){gather();goTo(at,true)}});
+async function sendFiles(input,path,body){
+  const bad=[];let n=0;
+  for(const f of input.files){say('Reading '+f.name);try{await post(path,body(f.name,await f.text()));n++}catch(e){bad.push(f.name+': '+e.message)}}
+  input.value='';first=true;await load();say(n+' file(s) added'+(bad.length?'. Not added: '+bad.join('; '):''),bad.length>0);
+}
+let sending=null; // the batch being sent: {files,where,n,bytes,total,failed,stop}
+const pauseFor=ms=>new Promise(ok=>setTimeout(ok,ms));
+function sendOne(f,where,onmove){return window.SITE?SITE.add(f,where):new Promise((ok,no)=>{
+  const x=new XMLHttpRequest();sending.request=x;x.open('POST','/api/upload');x.setRequestHeader('Content-Type','application/octet-stream');
+  x.setRequestHeader('X-File-Name',encodeURIComponent(f.name));if(where)x.setRequestHeader('X-File-Where',where);
+  x.upload.onprogress=e=>onmove(e.loaded);x.onerror=x.onabort=()=>no({again:true,message:'the connection dropped'});
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status==200?ok():no({again:x.status>=500,signin:x.status==401,message:j.error||'could not be sent'})};
+  x.send(f)})}
+async function sendBatch(files,where){
+  if(!files.length)return;if(sending){alert('Wait until the files being sent have finished.');return}
+  const b=sending={n:0,bytes:0,total:files.reduce((t,f)=>t+f.size,0)||1,failed:[],bad:[],stop:false,signin:false};let lock=null;
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){} // keeps a phone awake while it sends, where the browser can
+  $('sending').hidden=$('sendstop').hidden=false;$('news').hidden=true;
+  const show=extra=>{const p=Math.min(1,(b.bytes+(extra||0))/b.total);$('sendbar').value=p;$('sendtext').textContent=`Sending ${Math.min(b.n+1,files.length)} of ${files.length} files, ${Math.floor(p*100)}%. Keep this page open.`};
+  for(const f of files){
+    if(b.stop){b.failed.push(f);continue}
+    show();let done=false;
+    if(f.size>60*1024*1024){b.bad.push(f.name+': is over 60 MB');done=true}
+    for(let go=0;go<4&&!done&&!b.stop;go++){
+      try{await sendOne(f,typeof where=='function'?where(f):where,show);done=true}
+      catch(x){if(!x.again){done=true;if(x.signin){b.failed.push(f);b.stop=b.signin=true}else b.bad.push(f.name+': '+x.message)}else if(go<3&&!b.stop){$('sendtext').textContent='The connection dropped. Trying again.';await pauseFor([1000,4000,10000][go])}}}
+    if(!done)b.failed.push(f);b.n++;b.bytes+=f.size}
+  try{lock&&lock.release()}catch(e){}
+  sending=null;const sent=files.length-b.failed.length-b.bad.length;
+  $('sendbar').value=1;$('sendtext').replaceChildren(el('div',`${sent} of ${files.length} files sent.`+(b.signin?' Your sign-in ran out. Sign in again, then add the rest.':'')),...b.bad.map(t=>el('div','Not added: '+t,'warn')));
+  if(b.failed.length&&!b.signin)$('sendtext').append(button(`Send the other ${b.failed.length}`,()=>sendBatch(b.failed,where)));
+  $('sendstop').hidden=true;if(!b.failed.length&&!b.bad.length)$('sending').hidden=true;
+  if(sent)$('read').click();
+}
+$('sendstop').onclick=()=>{if(sending){sending.stop=true;sending.request&&sending.request.abort()}};
+$('fany').onchange=e=>{const files=[...e.target.files];e.target.value='';sendBatch(files,$('fwhere').value)};
+$('stopread').onclick=()=>post('/api/stop').then(follow);
+// On this PC a folder is read where it is. On the Pi or the website the browser sends the files in it.
+const LEAVE=/^(\.|\$)|^(node_modules|__pycache__|venv|site-packages|appdata|windows)$/i,plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`;
+const holds=(value='')=>{const s=el('select');s.setAttribute('aria-label','What the pictures in it are');for(const [v,t] of [['','Let the program decide'],['Diary pages','Pages of my writing'],['Photos','Photos']]){const o=el('option',t);o.value=v;s.append(o)}s.value=value;return s};
+$('addfolder').onclick=async()=>{
+  if(data.locked)return $('ffolder').click();
+  const box=$('folderbox'),path=el('input'),go=button('Look in it',()=>lookIn(path.value));path.type='text';path.placeholder='C:\\Users\\...';path.setAttribute('aria-label','Address of the folder');
+  box.hidden=false;box.replaceChildren(el('div','Choose the folder in the window that opens. If you cannot see it, look behind this one. Or paste its address here:'),path,' ',go,' ',button('Cancel',()=>{box.hidden=true}));
+  try{const p=(await post('/api/folder/pick')).path;if(p&&!box.hidden){path.value=p;lookIn(p)}else if(!path.value)box.hidden=true}catch(e){box.append(el('div',e.message,'warn'))}
+};
+async function lookIn(path){
+  const box=$('folderbox');box.hidden=false;box.replaceChildren(el('div','Looking in '+path));let j;
+  try{j=await post('/api/folder/look',{path})}catch(e){return box.replaceChildren(el('div',e.message,'warn'),button('Choose another',()=>$('addfolder').click()),' ',button('Cancel',()=>{box.hidden=true}))}
+  const kind=holds(),pics=j.kinds.some(k=>k[0]=='pictures'),ask=el('label','The pictures in it are ');ask.append(kind);
+  box.replaceChildren(el('strong',j.path),el('div',j.files?`${plural(j.files,'new file')} to read, counting every subfolder: ${j.kinds.map(k=>k[1]+' '+(k[1]==1?{pictures:'picture',PDFs:'PDF',documents:'document',emails:'email','rides and maps':'ride or map','spreadsheets and lists':'spreadsheet or list'}[k[0]]:k[0])).join(', ')}.`:'There are no new files in it that can be read.'));
+  if(j.already)box.append(el('div',`${plural(j.already,'file')} in it ${j.already==1?'is':'are'} on the map already.`));
+  if(j.minutes>1)box.append(el('div',`This will take about ${j.minutes>90?Math.round(j.minutes/60)+' hours':j.minutes+' minutes'}${j.room>500?`, and about ${(j.room/1000).toFixed(1)} GB for the page pictures`:''}. You can stop and carry on later.`));
+  if(j.over.length){const d=el('details');d.append(el('summary','What will be passed over'));const u=el('ul');for(const t of j.over)u.append(el('li',t));d.append(u);box.append(d)}
+  if(pics)box.append(ask,el('div','Choose Pages of my writing if it holds photos of your diary. Handwriting still has to be typed in, or read by Claude, before it goes on the map.','muted'));
+  box.append(el('div','The files stay where they are and are not changed. New files put in the folder later are read by themselves.','muted'),
+    button('Add this folder',async()=>{try{await post('/api/folder/add',{path:j.path,kind:kind.value});box.hidden=true;await load();setTimeout(follow,400)}catch(e){box.append(el('div',e.message,'warn'))}}),' ',button('Cancel',()=>{box.hidden=true}));
+}
+let foldersShown='';
+function drawFolders(){
+  const now=JSON.stringify(data.locked?[]:data.folders||[]);if(now==foldersShown)return;foldersShown=now;const box=$('folders');box.textContent='';
+  for(const f of JSON.parse(now)){const r=el('div',null,'row'),name=el('span',f.path+(f.there?` (${plural(f.files,'file')})`:' (cannot be reached now)'));name.style.overflowWrap='anywhere';
+    r.append(name,button(f.kind=='Diary pages'?'These are photos, not diary pages':'These are diary pages, not photos',()=>folderKind(f)),button('Stop using',()=>dropFolder(f)));box.append(r)}
+  if(box.firstChild)box.prepend(el('div','Folders you added, read where they are:','muted'));
+}
+async function folderKind(f){
+  const page=f.kind!='Diary pages';if(!confirm(page?`Treat every picture in this folder as a page of your diary?\n\n${f.path}\n\nThey leave the map as photos and wait under Check pages until their writing is typed in.`:`Treat every picture in this folder as a photo?\n\n${f.path}\n\nEach goes on the map where it was taken. Pages with typed writing stay as pages.`))return;
+  say('Changing the folder');try{const j=await post('/api/folder-kind',{path:f.path,kind:page?'page':'photo'});opened=null;first=true;await load();say(j.message)}catch(e){say(e.message,true)}
+}
+let treeShown='';
+$('erasefolders').onclick=()=>{const b=$('treebox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({block:'nearest'})};
+function drawTree(){
+  const list=data.tree||[],now=JSON.stringify(list);$('erasefolders').hidden=!list.length;if(!list.length)$('treebox').hidden=true;if(now==treeShown)return;treeShown=now;const box=$('tree'),site=!data.folder,on=list.filter(f=>f.files);box.textContent='';
+  const about=$('treeabout'),bin=data.bin?'the Recycle Bin':'a folder called Erased files';about.replaceChildren(el('div',site?'Take off the map takes away everything that came only from a folder and the folders inside it. To use it again, add its files again with Add files.':'Take off the map: your files stay, and the folder is left out until you press Use again.'));
+  if(!site)about.append(el('div',`Erase files too: the files go to ${bin} as well. Only for the Diary files folder.`));
+  for(const f of list){const r=el('div',null,'row'),name=el('span',f.name+(f.off&&!f.files?`: off the map${f.here?` (${plural(f.here,'file')} kept)`:''}`:` (${plural(Math.max(f.files,f.here||0),'file')})`));name.title=f.path;name.style.cssText='overflow-wrap:anywhere;flex:1 1 100%;padding-left:'+f.depth*16+'px';r.append(name);
+    if(f.files)r.append(button('Take off the map',()=>takeOff({path:f.path},`"${f.name}"${list.some(g=>g.files&&g.depth>f.depth&&g.path.startsWith(f.path))?' and the folders inside it':''}`,f.files)));
+    if(f.off)r.append(button('Use again',()=>useAgain(f.path)));
+    if(f.here&&f.path!=data.folder){const b=button('Erase files too',()=>eraseFolder(f,bin));b.className='warn';r.append(b)}box.append(r)}
+  const total=on.filter(f=>!on.some(g=>g!=f&&g.depth<f.depth&&f.path.startsWith(g.path))).reduce((n,f)=>n+f.files,0),all=el('div',null,'row');
+  if(on.length){const b=button('Take every folder off the map',()=>takeOff({all:true},'EVERY folder',total));b.className='warn';all.append(b)}
+  const top=list.find(f=>f.here&&f.path==data.folder);if(top){const b=button('Erase every folder, files too',()=>eraseFolder(top,bin));b.className='warn';all.append(b)}
+  if(list.filter(f=>f.off).length>1)all.append(button('Use them all again',()=>useAgain(null)));box.append(all);
+}
+async function takeOff(what,name,n){
+  if(!confirm(`Take ${name} off the map?\n\nEverything that came only from ${n==1?'this 1 file':`these ${n} files`} goes: writing, places, food, culture, things learned, contributions and page pictures. Corrections you made to them on the map go too.\n\nYour own files are NOT deleted or changed. ${data.folder?'Use again reads them again, but your corrections do not come back.':'To get it back you would have to add the files again.'}${what.all?'\n\nThings you added by hand stay.':''}`))return;
+  say('Taking it off the map');try{const j=await post('/api/off',what);opened=null;first=true;newPages.clear();$('news').hidden=true;goneShown='';await load();await follow();say(j.message)}catch(e){say(e.message,true)}
+}
+async function eraseFolder(f,bin){
+  const all=f.path==data.folder;
+  if(!confirm(`Erase ${all?`EVERYTHING in the ${f.name} folder`:`the folder "${f.name}"`}?\n\n${f.path}\n\n${f.here==1?'Its 1 file':`All ${f.here} files`} in it${all?'':' and the folders inside it'}, and any writing Claude typed from them, will go to ${bin}. Everything that came only from them goes from the map: writing, places, food, culture, things learned, contributions, page pictures and your corrections.\n\n${data.bin?'You can restore the files from the Recycle Bin until it is emptied, and they are then read again, but corrections you made on the map do not come back.':'The files can be put back from there, but corrections you made on the map do not come back.'}${all&&(data.folders||[]).length?'\n\nFolders you added from other places on the computer are not touched.':''}`))return;
+  say('Erasing');try{const j=await post('/api/folder-erase',{path:f.path,files:f.here});opened=null;first=true;newPages.clear();$('news').hidden=true;goneShown='';await load();await follow();say(j.message)}catch(e){await load();say(e.message,true)}
+}
+async function useAgain(path){try{await post('/api/on',{path});await post('/api/read',{});await load();setTimeout(follow,400)}catch(e){say(e.message,true)}}
+function dropFolder(f){
+  const box=$('folderbox'),drop=async erase=>{box.hidden=true;try{const j=await post('/api/folder/remove',{path:f.path});if(erase&&j.docs.length){const k=await post('/api/erase',{docs:j.docs});opened=null;first=true;await load();await follow();say(k.message)}else{await load();say(j.message)}}catch(e){say(e.message,true)}};
+  box.hidden=false;box.replaceChildren(el('strong',f.path),el('div','Stop reading this folder? The files in it are not touched either way.'),button('Stop, and keep what it added on the map',()=>drop(false)),' ',
+    button('Stop, and erase what it added',()=>confirm(`Erase what came only from the ${plural(f.files,'file')} in this folder, including any writing you typed in?\n\nThis cannot be undone.`)&&drop(true)),' ',button('Cancel',()=>{box.hidden=true}));
+  box.scrollIntoView({block:'nearest'});
+}
+$('ffolder').onchange=e=>{
+  const all=[...e.target.files];e.target.value='';if(!all.length)return;
+  const good=[],over=new Map(),types=new Set(data.kinds),dirs=f=>f.webkitRelativePath.split('/').slice(0,-1);
+  for(const f of all){const type=(f.name.match(/\.[^.]+$/)||[''])[0].toLowerCase();if(/^(\.|~\$)|^(thumbs\.db|desktop\.ini)$/i.test(f.name)||dirs(f).some(d=>LEAVE.test(d)))continue;
+    const why=!types.has(type)?(type.slice(1)||'no type'):/^\.(jpe?g|jfif|png|gif|webp|bmp|tiff?|hei[cf])$/.test(type)&&f.size<8192?'tiny pictures':f.size?'':'empty';if(why)over.set(why,(over.get(why)||0)+1);else good.push(f)}
+  const box=$('folderbox'),kind=holds($('fwhere').value=='Typed text'?'':$('fwhere').value),ask=el('label','The pictures in it are ');ask.append(kind);box.hidden=false;
+  const whereOf=f=>kind.value||((d=>/(^|[^a-z])photos?([^a-z]|$)/i.test(d)?'Photos':/(^|[^a-z])(diary|diaries|journals?)([^a-z]|$)/i.test(d)?'Diary pages':'')([...dirs(f)].reverse().find(d=>!/^diary files$/i.test(d)&&/(^|[^a-z])(photos?|diary|diaries|journals?)([^a-z]|$)/i.test(d))||''));
+  box.replaceChildren(el('strong',all[0].webkitRelativePath.split('/')[0]),el('div',good.length?`${plural(good.length,'file')} to send and read, counting every subfolder.`:'There are no files in it that can be read here.'));
+  if(over.size)box.append(el('div','Passed over: '+[...over].sort((a,b)=>b[1]-a[1]).map(([w,n])=>n+' '+w).join(', ')+'.','muted'));
+  if(good.length)box.append(ask,el('div','Handwriting still has to be typed in, or read by Claude, before it goes on the map.','muted'),button('Send them',()=>{box.hidden=true;sendBatch(good,whereOf)}),' ');
+  box.append(button('Cancel',()=>{box.hidden=true}));
+};
+addEventListener('beforeunload',e=>{if(sending)e.preventDefault()});
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();sendBatch([...e.dataTransfer.files],$('fwhere').value)});
+$('signout').onclick=async()=>{try{await post('/api/signout')}finally{location.reload()}};
+$('fpages').onchange=e=>sendFiles(e.target,'/api/page',(n,text)=>({title:n.replace(/\.txt$/i,''),text,year:$('year').value}));
+$('fcheckins').onchange=e=>sendFiles(e.target,'/api/checkins',(filename,text)=>({filename,text}));
+$('fplaces').onchange=e=>sendFiles(e.target,'/api/places',(filename,text)=>({filename,text}));
+$('save').onclick=async()=>{first=true;try{const j=await post('/api/page',{title:$('title').value,text:$('text').value,year:$('year').value});$('text').value=$('title').value='';await load();say(j.message)}catch(e){say(e.message,true)}};
+$('savecheckins').onclick=async()=>{first=true;try{const j=await post('/api/checkins/paste',{text:$('text').value});$('text').value='';await load();say(j.message)}catch(e){say(e.message,true)}};
+$('area').onclick=()=>{const name=prompt('Around which place?');if(name)startPlacing('Click where '+name+' is.',p=>change('/api/trails/area',{name,...p}))};
+$('dropsample').onclick=()=>change('/api/sample/delete');
+for(const id of['from','to','only','rides','knowns','kfood','kculture','klearned','kgave'])$(id).onchange=()=>{limit=40;draw();if(timing)setMode()};
+load().then(()=>{follow();setInterval(follow,2500)}).catch(e=>say('Could not load the diary: '+e.message,true));
+</script>
+</body>
+</html>
